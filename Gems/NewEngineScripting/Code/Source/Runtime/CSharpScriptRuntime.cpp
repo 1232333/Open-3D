@@ -167,7 +167,7 @@ namespace NewEngine::Scripting
         {
             return ScriptResult::Failure("C# runtime is not initialized.");
         }
-        auto moduleIt = m_modules.find(asset.m_assetPath);
+        auto moduleIt = m_modules.find(std::string(asset.m_assetPath.c_str(), asset.m_assetPath.size()));
         if (moduleIt == m_modules.end())
         {
             return ScriptResult::Failure("C# NativeAOT module must be loaded before instance creation.");
