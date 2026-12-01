@@ -40,7 +40,7 @@ namespace NewEngine::Scripting
         {
             return ScriptResult::Failure("Script Canvas runtime is not initialized.");
         }
-        if (asset.m_language != ScriptLanguage::Blueprint || !asset.m_assetId.IsValid())
+        if (asset.m_language != ScriptLanguage::Blueprint || asset.m_assetPath.empty() || !asset.m_assetId.IsValid())
         {
             return ScriptResult::Failure("Blueprint asset requires a valid compiled Script Canvas AssetId.");
         }
