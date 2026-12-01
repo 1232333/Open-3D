@@ -30,3 +30,16 @@ jobs:
           python-version: "3.x"
       - name: Validate Gem files and metadata
         run: python .github/scripts/validate_newengine_scripting.py
+
+  csharp-nativeaot:
+    name: Build C# NativeAOT script host (Linux x64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish NativeAOT shared library
+        run: dotnet publish Gems/NewEngineScripting/Managed/NewEngine.ManagedRuntime/NewEngine.ManagedRuntime.csproj -c Release -r linux-x64
