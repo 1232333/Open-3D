@@ -102,6 +102,7 @@ namespace NewEngine::Scripting
         instance.m_owner = owner;
         instance.m_executor = std::make_unique<ScriptCanvas::Executor>();
         instance.m_executor->SetRuntimeOverrides(overrides);
+        instance.m_executor->SetUserData(ScriptCanvas::ExecutionUserData(owner));
         instance.m_executor->Initialize();
         if (!instance.m_executor->IsExecutable())
         {
