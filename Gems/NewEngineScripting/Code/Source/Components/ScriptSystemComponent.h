@@ -38,5 +38,6 @@ namespace NewEngine::Scripting
         double m_gameTime = 0.0;
         bool m_paused = false;
         bool m_runtimeReady = false;
+        bool m_apiReflected = false;
     };
 }
