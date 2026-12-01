@@ -4,6 +4,9 @@
 #include <AzCore/Component/Entity.h>
 #include <AzCore/Component/TickBus.h>
 
+#include <algorithm>
+#include <cstring>
+
 namespace NewEngine::Scripting
 {
     namespace
@@ -23,11 +26,33 @@ namespace NewEngine::Scripting
             return entity && entity->GetState() == AZ::Entity::State::Active ? 1 : 0;
         }
 
+        AZ::u32 GetNativeEntityName(AZ::u64 entityId, char* buffer, AZ::u32 capacity)
+        {
+            if (!buffer || capacity == 0)
+            {
+                return 0;
+            }
+
+            AZ::Entity* entity = nullptr;
+            AZ::ComponentApplicationBus::BroadcastResult(
+                entity, &AZ::ComponentApplicationRequests::FindEntity, AZ::EntityId(entityId));
+            const AZStd::string emptyName;
+            const AZStd::string& name = entity ? entity->GetName() : emptyName;
+            const size_t copyLength = AZStd::min(name.size(), static_cast<size_t>(capacity - 1));
+            if (copyLength > 0)
+            {
+                std::memcpy(buffer, name.data(), copyLength);
+            }
+            buffer[copyLength] = '\0';
+            return static_cast<AZ::u32>(copyLength);
+        }
+
         const NativeApiV1 g_nativeApiV1
         {
             1,
             &GetNativeDeltaTime,
-            &IsNativeEntityActive
+            &IsNativeEntityActive,
+            &GetNativeEntityName
         };
     }
 
