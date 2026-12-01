@@ -9,10 +9,11 @@ ly_add_target(
         PUBLIC
             Include
     BUILD_DEPENDENCIES
-        PRIVATE
+        PUBLIC
             AZ::AzCore
-            AZ::AzFramework
             Gem::ScriptCanvas
+        PRIVATE
+            AZ::AzFramework
 )
 
 ly_add_source_properties(
