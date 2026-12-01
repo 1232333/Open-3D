@@ -2,6 +2,8 @@
 
 #include <NewEngine/Scripting/IScriptApiModule.h>
 
+#include <AzCore/std/string/string_view.h>
+
 #include <memory>
 #include <string>
 #include <unordered_map>
