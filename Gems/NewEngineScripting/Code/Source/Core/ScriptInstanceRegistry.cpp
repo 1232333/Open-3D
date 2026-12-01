@@ -6,6 +6,11 @@ namespace NewEngine::Scripting
     {
         AZStd::lock_guard<AZStd::mutex> lock(m_mutex);
 
+        if (m_nextId == 0)
+        {
+            return {};
+        }
+
         const AZ::u64 id = m_nextId++;
         Entry& entry = m_entries[id];
         if (entry.m_generation == 0)
@@ -54,7 +59,7 @@ namespace NewEngine::Scripting
         }
 
         found->second.m_alive = false;
-        found->second.m_ownerEntity.SetInvalid();
+        found->second.m_ownerEntity = AZ::EntityId{};
         ++found->second.m_generation;
         if (found->second.m_generation == 0)
         {
