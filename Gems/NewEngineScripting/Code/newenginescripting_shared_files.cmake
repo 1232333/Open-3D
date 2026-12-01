@@ -5,11 +5,13 @@ set(FILES
     Source/Core/ScriptApiRegistry.cpp
     Source/Core/ScriptInstanceRegistry.cpp
     Source/Core/ScriptRuntimeManager.cpp
+    Source/Runtime/LuaScriptRuntime.cpp
     Include/NewEngine/Scripting/ScriptTypes.h
     Include/NewEngine/Scripting/IScriptRuntime.h
     Include/NewEngine/Scripting/IScriptApiModule.h
     Include/NewEngine/Scripting/ScriptApiRegistry.h
     Include/NewEngine/Scripting/ScriptInstanceRegistry.h
     Include/NewEngine/Scripting/ScriptRuntimeManager.h
+    Include/NewEngine/Scripting/LuaScriptRuntime.h
     Include/NewEngine/Scripting/ScriptApiModuleDescriptor.h
 )
