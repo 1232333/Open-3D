@@ -29,5 +29,11 @@ namespace NewEngine::Scripting
 
     void ScriptSystemComponent::Deactivate()
     {
+        m_instanceRegistry.Clear();
+    }
+
+    ScriptInstanceRegistry& ScriptSystemComponent::GetInstanceRegistry()
+    {
+        return m_instanceRegistry;
     }
 }
