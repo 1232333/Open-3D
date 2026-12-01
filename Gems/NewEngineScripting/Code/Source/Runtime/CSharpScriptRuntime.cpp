@@ -119,13 +119,14 @@ namespace NewEngine::Scripting
         }
 
         module.m_create = module.m_library->GetFunction<CreateFunction>("NewEngineScript_Create");
+        module.m_start = module.m_library->GetFunction<InstanceFunction>("NewEngineScript_Start");
         module.m_activate = module.m_library->GetFunction<InstanceFunction>("NewEngineScript_Activate");
         module.m_deactivate = module.m_library->GetFunction<InstanceFunction>("NewEngineScript_Deactivate");
         module.m_destroy = module.m_library->GetFunction<InstanceFunction>("NewEngineScript_Destroy");
         module.m_update = module.m_library->GetFunction<UpdateFunction>("NewEngineScript_Update");
         module.m_fixedUpdate = module.m_library->GetFunction<UpdateFunction>("NewEngineScript_FixedUpdate");
 
-        if (!module.m_create || !module.m_activate || !module.m_deactivate
+        if (!module.m_create || !module.m_start || !module.m_activate || !module.m_deactivate
             || !module.m_destroy || !module.m_update || !module.m_fixedUpdate)
         {
             return ScriptResult::Failure(
@@ -205,6 +206,14 @@ namespace NewEngine::Scripting
         if (!instance || !instance->m_module || !instance->m_module->m_activate)
         {
             return ScriptResult::Failure("C# instance handle is invalid or expired.");
+        }
+        if (!instance->m_started)
+        {
+            if (instance->m_module->m_start(instance->m_managedToken) == 0)
+            {
+                return ScriptResult::Failure("C# OnStart callback failed.");
+            }
+            instance->m_started = true;
         }
         if (instance->m_module->m_activate(instance->m_managedToken) == 0)
         {
