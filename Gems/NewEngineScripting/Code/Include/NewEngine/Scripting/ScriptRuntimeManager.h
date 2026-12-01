@@ -7,8 +7,8 @@
 
 namespace NewEngine::Scripting
 {
-    // Owns one runtime per language and provides deterministic startup/shutdown
-    // and frame dispatch. Runtime implementations remain independent of each other.
+    // Owns one runtime per language and provides deterministic lifecycle
+    // dispatch. Runtime implementations remain independent of each other.
     class ScriptRuntimeManager final
     {
     public:
@@ -23,6 +23,14 @@ namespace NewEngine::Scripting
 
         ScriptResult InitializeAll();
         void ShutdownAll();
+
+        ScriptResult Load(const ScriptAsset& asset);
+        ScriptResult Unload(const ScriptAsset& asset);
+        ScriptResult CreateInstance(const ScriptAsset& asset, AZ::EntityId owner, ScriptInstanceHandle& outHandle);
+        ScriptResult ActivateInstance(ScriptLanguage language, ScriptInstanceHandle handle);
+        void DeactivateInstance(ScriptLanguage language, ScriptInstanceHandle handle);
+        void DestroyInstance(ScriptLanguage language, ScriptInstanceHandle handle);
+
         void UpdateAll(const ScriptContext& context);
         void FixedUpdateAll(const ScriptContext& context);
 
