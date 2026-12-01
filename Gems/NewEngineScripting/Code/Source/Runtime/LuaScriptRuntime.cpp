@@ -185,6 +185,14 @@ namespace NewEngine::Scripting
         {
             return ScriptResult::Failure("Lua instance handle is invalid or expired.");
         }
+        if (!instance->m_started)
+        {
+            if (!ExecuteCallback(*instance, "OnStart"))
+            {
+                return ScriptResult::Failure("Lua OnStart callback failed.");
+            }
+            instance->m_started = true;
+        }
         if (!ExecuteCallback(*instance, "OnActivate"))
         {
             return ScriptResult::Failure("Lua OnActivate callback failed.");
