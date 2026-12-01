@@ -1,0 +1,32 @@
+name: NewEngine Scripting Gem Check
+
+on:
+  push:
+    branches: [NewEngine]
+    paths:
+      - "Gems/NewEngineScripting/**"
+      - ".github/scripts/validate_newengine_scripting.py"
+      - ".github/workflows/newengine-scripting-check.yml"
+  pull_request:
+    paths:
+      - "Gems/NewEngineScripting/**"
+      - ".github/scripts/validate_newengine_scripting.py"
+      - ".github/workflows/newengine-scripting-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  structure-check:
+    name: Validate Gem source manifest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate Gem files and metadata
+        run: python .github/scripts/validate_newengine_scripting.py
