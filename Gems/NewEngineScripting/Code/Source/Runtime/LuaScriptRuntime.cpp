@@ -165,7 +165,7 @@ namespace NewEngine::Scripting
             return false;
         }
 
-        instance.m_context->AddReplaceGlobal("owner_entity_id", static_cast<AZ::u64>(instance.m_owner));
+        instance.m_context->AddReplaceGlobal("owner_entity_id", instance.m_owner);
         if (frameContext)
         {
             instance.m_context->AddReplaceGlobal("delta_time", frameContext->m_deltaTime);
