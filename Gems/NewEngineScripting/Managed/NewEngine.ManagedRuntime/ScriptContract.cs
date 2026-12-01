@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace NewEngine.ManagedRuntime;
 
@@ -10,23 +11,34 @@ public unsafe struct NativeApiV1
     public uint Version;
     public delegate* unmanaged[Cdecl]<float> GetDeltaTime;
     public delegate* unmanaged[Cdecl]<ulong, int> IsEntityActive;
+    public delegate* unmanaged[Cdecl]<ulong, byte*, uint, uint> GetEntityName;
 }
 
 public static unsafe class NewEngineApi
 {
     private static delegate* unmanaged[Cdecl]<float> _getDeltaTime;
     private static delegate* unmanaged[Cdecl]<ulong, int> _isEntityActive;
+    private static delegate* unmanaged[Cdecl]<ulong, byte*, uint, uint> _getEntityName;
 
     internal static void Bind(NativeApiV1* api)
     {
         if (api == null || api->Version != 1) return;
         _getDeltaTime = api->GetDeltaTime;
         _isEntityActive = api->IsEntityActive;
+        _getEntityName = api->GetEntityName;
     }
 
     public static float GetDeltaTime() => _getDeltaTime == null ? 0.0f : _getDeltaTime();
     public static bool IsEntityActive(ulong entityId) =>
         _isEntityActive != null && _isEntityActive(entityId) != 0;
+
+    public static string GetEntityName(ulong entityId)
+    {
+        if (_getEntityName == null) return string.Empty;
+        byte* buffer = stackalloc byte[256];
+        uint length = _getEntityName(entityId, buffer, 256);
+        return Encoding.UTF8.GetString(new ReadOnlySpan<byte>(buffer, (int)length));
+    }
 }
 
 public interface INewEngineScript
