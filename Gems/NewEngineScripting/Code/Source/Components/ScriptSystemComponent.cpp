@@ -1,6 +1,7 @@
 #include "ScriptSystemComponent.h"
 #include <NewEngine/Scripting/LuaScriptRuntime.h>
 #include <NewEngine/Scripting/ScriptCanvasRuntime.h>
+#include <NewEngine/Scripting/CSharpScriptRuntime.h>
 #include <NewEngine/Scripting/CoreGameplayApiModule.h>
 
 #include <AzCore/std/algorithm.h>
@@ -52,6 +53,12 @@ namespace NewEngine::Scripting
         {
             const bool registered = m_runtimeManager.RegisterRuntime(std::make_unique<ScriptCanvasRuntime>());
             AZ_Error("NewEngineScripting", registered, "Failed to register the O3DE Script Canvas runtime.");
+        }
+
+        if (!m_runtimeManager.FindRuntime(ScriptLanguage::CSharp))
+        {
+            const bool registered = m_runtimeManager.RegisterRuntime(std::make_unique<CSharpScriptRuntime>());
+            AZ_Error("NewEngineScripting", registered, "Failed to register the C# NativeAOT runtime.");
         }
 
         const ScriptResult result = m_runtimeManager.InitializeAll();
