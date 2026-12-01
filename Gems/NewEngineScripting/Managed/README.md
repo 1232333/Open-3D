@@ -44,3 +44,13 @@ runtime instance. Exceptions are contained at the unmanaged boundary.
 - C# uses the same native entity/time services through the versioned
   `NativeApiV1` function table. More API groups will be added through this
   versioned table and the shared BehaviorContext modules.
+
+## Attaching a script to an entity
+
+Enable the `NewEngineScripting` Gem (it is listed in the engine defaults), add
+the `NewEngine Script` component to an entity, then select the language and
+asset path. For Lua, use a FileIO-resolvable `.lua` path. For C#, use the
+published NativeAOT shared-library path. For Blueprint, use the compiled
+Script Canvas runtime asset path and its valid AssetId. The component loads,
+creates, starts, and activates the script when its entity activates, then
+deactivates and destroys the instance when the entity deactivates.
