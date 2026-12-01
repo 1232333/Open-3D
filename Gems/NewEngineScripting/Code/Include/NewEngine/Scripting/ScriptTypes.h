@@ -2,6 +2,7 @@
 
 #include <AzCore/base.h>
 #include <AzCore/Component/EntityId.h>
+#include <AzCore/Asset/AssetCommon.h>
 #include <AzCore/Math/Uuid.h>
 #include <AzCore/std/string/string.h>
 #include <cstdint>
@@ -46,6 +47,7 @@ namespace NewEngine::Scripting
     struct ScriptAsset
     {
         AZStd::string m_assetPath;
+        AZ::Data::AssetId m_assetId;
         ScriptLanguage m_language = ScriptLanguage::Lua;
     };
 
