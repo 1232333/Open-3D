@@ -2,6 +2,7 @@
 
 #include <AzCore/RTTI/BehaviorContext.h>
 #include <AzCore/std/string/string.h>
+#include <AzCore/std/string/string_view.h>
 
 namespace NewEngine::Scripting
 {
