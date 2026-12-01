@@ -2,6 +2,7 @@
 
 #include <AzCore/Component/Component.h>
 #include <NewEngine/Scripting/ScriptInstanceRegistry.h>
+#include <NewEngine/Scripting/ScriptRuntimeManager.h>
 
 namespace NewEngine::Scripting
 {
@@ -19,8 +20,10 @@ namespace NewEngine::Scripting
         void Deactivate() override;
 
         ScriptInstanceRegistry& GetInstanceRegistry();
+        ScriptRuntimeManager& GetRuntimeManager();
 
     private:
         ScriptInstanceRegistry m_instanceRegistry;
+        ScriptRuntimeManager m_runtimeManager;
     };
 }
