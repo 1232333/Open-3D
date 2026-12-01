@@ -77,6 +77,7 @@ namespace NewEngine::Scripting
             if (pair.second.m_alive)
             {
                 pair.second.m_alive = false;
+                pair.second.m_ownerEntity = AZ::EntityId{};
                 ++pair.second.m_generation;
                 if (pair.second.m_generation == 0)
                 {
