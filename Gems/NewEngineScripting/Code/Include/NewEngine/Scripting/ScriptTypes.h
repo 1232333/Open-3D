@@ -38,6 +38,8 @@ namespace NewEngine::Scripting
             return m_id != 0 && m_generation != 0;
         }
 
+AZ_TYPE_INFO_SPECIALIZE(NewEngine::Scripting::ScriptLanguage, "{2F7A5E91-3C4D-4A6B-8E10-9F2C7D5B1A30}");
+
         void Reset()
         {
             m_id = 0;
