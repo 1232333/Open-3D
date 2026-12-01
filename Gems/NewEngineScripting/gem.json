@@ -1,0 +1,14 @@
+{
+    "gem_name": "NewEngineScripting",
+    "version": "0.1.0",
+    "display_name": "NewEngine Scripting",
+    "license": "Apache-2.0",
+    "license_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "origin": "NewEngine",
+    "origin_url": "https://github.com/1232333/Open-3D",
+    "type": "Code",
+    "summary": "Unified Lua, C# and Script Canvas integration foundation for NewEngine.",
+    "canonical_tags": ["Gem"],
+    "user_tags": ["NewEngine", "Scripting", "Lua", "CSharp", "ScriptCanvas"],
+    "dependencies": []
+}
