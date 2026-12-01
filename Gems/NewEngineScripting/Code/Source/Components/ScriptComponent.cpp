@@ -43,6 +43,11 @@ namespace NewEngine::Scripting
         }
     }
 
+    void ScriptComponent::GetRequiredServices(AZ::ComponentDescriptor::DependencyArrayType& services)
+    {
+        services.push_back(AZ_CRC_CE("NewEngineScriptingService"));
+    }
+
     void ScriptComponent::Activate()
     {
         if (m_scriptAsset.m_assetPath.empty())
