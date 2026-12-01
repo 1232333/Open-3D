@@ -1,7 +1,36 @@
 #include <NewEngine/Scripting/CSharpScriptRuntime.h>
 
+#include <AzCore/Component/ComponentApplicationBus.h>
+#include <AzCore/Component/Entity.h>
+#include <AzCore/Component/TickBus.h>
+
 namespace NewEngine::Scripting
 {
+    namespace
+    {
+        float GetNativeDeltaTime()
+        {
+            float deltaTime = 0.0f;
+            AZ::TickRequestBus::BroadcastResult(deltaTime, &AZ::TickRequests::GetTickDeltaTime);
+            return deltaTime;
+        }
+
+        int IsNativeEntityActive(AZ::u64 entityId)
+        {
+            AZ::Entity* entity = nullptr;
+            AZ::ComponentApplicationBus::BroadcastResult(
+                entity, &AZ::ComponentApplicationRequests::FindEntity, AZ::EntityId(entityId));
+            return entity && entity->GetState() == AZ::Entity::State::Active ? 1 : 0;
+        }
+
+        const NativeApiV1 g_nativeApiV1
+        {
+            1,
+            &GetNativeDeltaTime,
+            &IsNativeEntityActive
+        };
+    }
+
     ScriptLanguage CSharpScriptRuntime::GetLanguage() const
     {
         return ScriptLanguage::CSharp;
@@ -122,7 +151,7 @@ namespace NewEngine::Scripting
             return ScriptResult::Failure("C# instance identifier space is exhausted.");
         }
 
-        const AZ::u64 managedToken = moduleIt->second.m_create(static_cast<AZ::u64>(owner));
+        const AZ::u64 managedToken = moduleIt->second.m_create(static_cast<AZ::u64>(owner), &g_nativeApiV1);
         if (managedToken == 0)
         {
             return ScriptResult::Failure("C# script Create export returned an invalid instance token.");
