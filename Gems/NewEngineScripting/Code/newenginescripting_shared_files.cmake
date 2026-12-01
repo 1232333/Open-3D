@@ -7,6 +7,7 @@ set(FILES
     Source/Core/ScriptRuntimeManager.cpp
     Source/Runtime/LuaScriptRuntime.cpp
     Source/Runtime/ScriptCanvasRuntime.cpp
+    Source/Api/CoreGameplayApiModule.cpp
     Include/NewEngine/Scripting/ScriptTypes.h
     Include/NewEngine/Scripting/IScriptRuntime.h
     Include/NewEngine/Scripting/IScriptApiModule.h
@@ -15,5 +16,6 @@ set(FILES
     Include/NewEngine/Scripting/ScriptRuntimeManager.h
     Include/NewEngine/Scripting/LuaScriptRuntime.h
     Include/NewEngine/Scripting/ScriptCanvasRuntime.h
+    Include/NewEngine/Scripting/CoreGameplayApiModule.h
     Include/NewEngine/Scripting/ScriptApiModuleDescriptor.h
 )
