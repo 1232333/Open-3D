@@ -86,7 +86,7 @@ namespace NewEngine::Scripting
                 "Unable to read Lua script asset: %s", asset.m_assetPath.c_str()));
         }
 
-        m_loadedScripts[asset.m_assetPath] = std::move(source);
+        m_loadedScripts[std::string(asset.m_assetPath.c_str(), asset.m_assetPath.size())] = std::move(source);
         return ScriptResult::Success();
     }
 
@@ -103,7 +103,7 @@ namespace NewEngine::Scripting
             // Instances own their already-compiled VM state. Removing the source
             // cache is safe; existing instances continue until explicitly destroyed.
         }
-        m_loadedScripts.erase(asset.m_assetPath);
+        m_loadedScripts.erase(std::string(asset.m_assetPath.c_str(), asset.m_assetPath.size()));
         return ScriptResult::Success();
     }
 
@@ -116,7 +116,7 @@ namespace NewEngine::Scripting
             return ScriptResult::Failure("Lua runtime is not initialized.");
         }
 
-        const auto sourceIt = m_loadedScripts.find(asset.m_assetPath);
+        const auto sourceIt = m_loadedScripts.find(std::string(asset.m_assetPath.c_str(), asset.m_assetPath.size()));
         if (sourceIt == m_loadedScripts.end())
         {
             return ScriptResult::Failure("Lua script must be loaded before an instance is created.");
@@ -131,7 +131,7 @@ namespace NewEngine::Scripting
         instance.m_owner = owner;
         instance.m_context->BindTo(m_behaviorContext);
 
-        const std::string debugName = asset.m_assetPath;
+        const std::string debugName(asset.m_assetPath.c_str(), asset.m_assetPath.size());
         if (!instance.m_context->Execute(
             sourceIt->second.c_str(), debugName.c_str(), sourceIt->second.size()))
         {
