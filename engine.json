@@ -98,13 +98,14 @@
         "Gems/WhiteBox"
     ],
     "gem_names": [
-        "Atom_Bootstrap",
         "AtomShader",
         "AtomViewportDisplayInfo",
+        "Atom_Bootstrap",
         "Camera",
         "CommonFeaturesAtom",
         "EditorModeFeedback",
         "Maestro",
+        "NewEngineScripting",
         "PrefabBuilder",
         "SceneProcessing"
     ],
