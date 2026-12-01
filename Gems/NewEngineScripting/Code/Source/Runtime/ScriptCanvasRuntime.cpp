@@ -58,7 +58,7 @@ namespace NewEngine::Scripting
             return ScriptResult::Failure("Compiled Script Canvas asset failed to load.");
         }
 
-        m_loadedAssets[asset.m_assetPath] = runtimeAsset;
+        m_loadedAssets[std::string(asset.m_assetPath.c_str(), asset.m_assetPath.size())] = runtimeAsset;
         return ScriptResult::Success();
     }
 
@@ -73,7 +73,7 @@ namespace NewEngine::Scripting
             (void)entry;
             // Executors retain their own RuntimeDataOverrides asset reference.
         }
-        m_loadedAssets.erase(asset.m_assetPath);
+        m_loadedAssets.erase(std::string(asset.m_assetPath.c_str(), asset.m_assetPath.size()));
         return ScriptResult::Success();
     }
 
@@ -85,7 +85,7 @@ namespace NewEngine::Scripting
         {
             return ScriptResult::Failure("Script Canvas runtime is not initialized.");
         }
-        const auto assetIt = m_loadedAssets.find(asset.m_assetPath);
+        const auto assetIt = m_loadedAssets.find(std::string(asset.m_assetPath.c_str(), asset.m_assetPath.size()));
         if (assetIt == m_loadedAssets.end() || !assetIt->second.IsReady())
         {
             return ScriptResult::Failure("Compiled Script Canvas asset must be loaded before instance creation.");
