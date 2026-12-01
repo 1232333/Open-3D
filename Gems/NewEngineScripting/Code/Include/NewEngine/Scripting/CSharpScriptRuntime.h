@@ -16,6 +16,7 @@ namespace NewEngine::Scripting
         AZ::u32 m_version;
         float (*m_getDeltaTime)();
         int (*m_isEntityActive)(AZ::u64 entityId);
+        AZ::u32 (*m_getEntityName)(AZ::u64 entityId, char* buffer, AZ::u32 capacity);
     };
 
     // Loads ahead-of-time compiled .NET NativeAOT shared libraries.
