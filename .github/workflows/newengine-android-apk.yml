@@ -100,7 +100,7 @@ jobs:
         run: |
           mkdir -p .o3de build 3rdParty
           ln -sfn "$GITHUB_WORKSPACE/.o3de" "$HOME/.o3de"
-          sudo scripts/build/build_node/Platform/Linux/install-ubuntu.sh
+          (cd scripts/build/build_node/Platform/Linux && sudo ./install-ubuntu.sh)
           ./python/get_python.sh
           ./python/pip.sh install tempfile2 PyGithub
 
