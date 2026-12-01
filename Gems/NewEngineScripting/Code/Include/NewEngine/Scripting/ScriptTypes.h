@@ -46,6 +46,9 @@ namespace NewEngine::Scripting
 
     struct ScriptAsset
     {
+        AZ_TYPE_INFO(ScriptAsset, "{4D2D5E77-0A2B-4C1F-9B6A-7D3E5F8A1C20}");
+        AZ_CLASS_ALLOCATOR(ScriptAsset, AZ::SystemAllocator);
+
         AZStd::string m_assetPath;
         AZ::Data::AssetId m_assetId;
         ScriptLanguage m_language = ScriptLanguage::Lua;
