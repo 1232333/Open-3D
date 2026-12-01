@@ -2,7 +2,6 @@ set(FILES
     Source/NewEngineScriptingModule.cpp
     Source/Components/ScriptSystemComponent.cpp
     Source/Components/ScriptComponent.cpp
-    Source/Components/ScriptComponent.h
     Source/Components/ScriptSystemComponent.h
     Source/Core/ScriptApiRegistry.cpp
     Source/Core/ScriptInstanceRegistry.cpp
