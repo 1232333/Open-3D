@@ -135,7 +135,8 @@ jobs:
           python/python.sh -u scripts/build/ci_build.py --platform Android --type profile
 
       - name: Build Asset Processor and cook Android assets
-        timeout-minutes: 120
+        # AssetProcessorBatch pulls in substantial editor-side C++ dependencies on first build.
+        timeout-minutes: 240
         run: |
           python/python.sh -u scripts/build/ci_build.py --platform Android --type asset_profile
 
