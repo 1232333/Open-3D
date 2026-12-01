@@ -5,12 +5,14 @@
 #include <NewEngine/Scripting/ScriptApiRegistry.h>
 #include <NewEngine/Scripting/ScriptInstanceRegistry.h>
 #include <NewEngine/Scripting/ScriptRuntimeManager.h>
+#include <NewEngine/Scripting/ScriptSystemRequestBus.h>
 
 namespace NewEngine::Scripting
 {
     class ScriptSystemComponent final
         : public AZ::Component
         , private AZ::TickBus::Handler
+        , private ScriptSystemRequestBus::Handler
     {
     public:
         AZ_COMPONENT(ScriptSystemComponent, "{A21B3E5D-46F1-4D89-9C2A-1E0B4C6D8F10}");
@@ -23,6 +25,9 @@ namespace NewEngine::Scripting
         void Deactivate() override;
         int GetTickOrder() override;
         void OnTick(float deltaTime, AZ::ScriptTimePoint time) override;
+
+        ScriptResult LoadAndActivate(const ScriptAsset& asset, AZ::EntityId owner, ScriptInstanceHandle& outHandle) override;
+        void DeactivateAndUnload(const ScriptAsset& asset, ScriptInstanceHandle handle) override;
 
         ScriptInstanceRegistry& GetInstanceRegistry();
         ScriptRuntimeManager& GetRuntimeManager();
