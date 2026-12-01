@@ -2,6 +2,8 @@
 
 #include <AzCore/Serialization/SerializeContext.h>
 #include <AzCore/Debug/Trace.h>
+#include <AzCore/Component/ComponentApplicationBus.h>
+#include <AzCore/RTTI/BehaviorContext.h>
 
 namespace NewEngine::Scripting
 {
@@ -27,14 +29,78 @@ namespace NewEngine::Scripting
     void ScriptSystemComponent::Activate()
     {
         const ScriptResult result = m_runtimeManager.InitializeAll();
-        AZ_Error("NewEngineScripting", result.m_success,
-            "Script runtime initialization failed: %s", result.m_message.c_str());
+        if (!result.m_success)
+        {
+            AZ_Error("NewEngineScripting", false,
+                "Script runtime initialization failed: %s", result.m_message.c_str());
+            return;
+        }
+
+        AZ::BehaviorContext* behaviorContext = nullptr;
+        AZ::ComponentApplicationBus::BroadcastResult(
+            behaviorContext, &AZ::ComponentApplicationRequests::GetBehaviorContext);
+        if (behaviorContext)
+        {
+            m_apiRegistry.ReflectAll(*behaviorContext);
+        }
+
+        m_runtimeReady = true;
+        m_fixedTimeAccumulator = 0.0f;
+        m_gameTime = 0.0;
+        AZ::TickBus::Handler::BusConnect();
     }
 
     void ScriptSystemComponent::Deactivate()
     {
+        AZ::TickBus::Handler::BusDisconnect();
+        m_runtimeReady = false;
+        m_apiRegistry.ShutdownAll();
         m_runtimeManager.ShutdownAll();
         m_instanceRegistry.Clear();
+        m_fixedTimeAccumulator = 0.0f;
+    }
+
+    int ScriptSystemComponent::GetTickOrder()
+    {
+        return AZ::TICK_GAME;
+    }
+
+    void ScriptSystemComponent::OnTick(float deltaTime, AZ::ScriptTimePoint)
+    {
+        if (!m_runtimeReady || m_paused || deltaTime <= 0.0f)
+        {
+            return;
+        }
+
+        // Clamp pathological frame spikes to avoid a spiral of death after stalls.
+        const float safeDelta = AZStd::min(deltaTime, 0.25f);
+        m_gameTime += safeDelta;
+
+        ScriptContext frameContext;
+        frameContext.m_deltaTime = safeDelta;
+        frameContext.m_fixedDeltaTime = m_fixedTimeStep;
+        frameContext.m_gameTime = m_gameTime;
+        frameContext.m_isPaused = false;
+        m_runtimeManager.UpdateAll(frameContext);
+
+        m_fixedTimeAccumulator += safeDelta;
+        constexpr int MaxFixedStepsPerFrame = 4;
+        int fixedSteps = 0;
+        while (m_fixedTimeAccumulator >= m_fixedTimeStep && fixedSteps < MaxFixedStepsPerFrame)
+        {
+            ScriptContext fixedContext = frameContext;
+            fixedContext.m_deltaTime = m_fixedTimeStep;
+            fixedContext.m_fixedDeltaTime = m_fixedTimeStep;
+            m_runtimeManager.FixedUpdateAll(fixedContext);
+            m_fixedTimeAccumulator -= m_fixedTimeStep;
+            ++fixedSteps;
+        }
+
+        // Drop excess backlog rather than executing unbounded catch-up work.
+        if (fixedSteps == MaxFixedStepsPerFrame && m_fixedTimeAccumulator >= m_fixedTimeStep)
+        {
+            m_fixedTimeAccumulator = 0.0f;
+        }
     }
 
     ScriptInstanceRegistry& ScriptSystemComponent::GetInstanceRegistry()
@@ -45,5 +111,19 @@ namespace NewEngine::Scripting
     ScriptRuntimeManager& ScriptSystemComponent::GetRuntimeManager()
     {
         return m_runtimeManager;
+    }
+
+    ScriptApiRegistry& ScriptSystemComponent::GetApiRegistry()
+    {
+        return m_apiRegistry;
+    }
+
+    void ScriptSystemComponent::SetPaused(bool paused)
+    {
+        m_paused = paused;
+        if (paused)
+        {
+            m_fixedTimeAccumulator = 0.0f;
+        }
     }
 }
