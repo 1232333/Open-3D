@@ -55,10 +55,24 @@ public interface INewEngineScript
 // implementation with the game-specific script before publishing NativeAOT.
 public sealed class GameScript : INewEngineScript
 {
-    public void OnCreate(ulong ownerEntityId) { }
+    private ulong _ownerEntityId;
+
+    public void OnCreate(ulong ownerEntityId)
+    {
+        _ownerEntityId = ownerEntityId;
+    }
+
     public void OnActivate() { }
     public void OnDeactivate() { }
-    public void OnUpdate(float deltaTime, double gameTime) { }
+
+    public void OnUpdate(float deltaTime, double gameTime)
+    {
+        if (NewEngineApi.IsEntityActive(_ownerEntityId))
+        {
+            string entityName = NewEngineApi.GetEntityName(_ownerEntityId);
+        }
+    }
+
     public void OnFixedUpdate(float fixedDeltaTime, double gameTime) { }
     public void OnDestroy() { }
 }
