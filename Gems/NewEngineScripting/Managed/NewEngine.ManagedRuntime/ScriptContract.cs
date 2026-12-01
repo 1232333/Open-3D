@@ -68,7 +68,7 @@ public static class NewEngineScriptExports
     private static readonly ConcurrentDictionary<ulong, INewEngineScript> Instances = new();
     private static long _nextToken;
 
-    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Create")]
+    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Create", CallConvs = new[] { typeof(CallConvCdecl) })]
     public static unsafe ulong Create(ulong ownerEntityId, NativeApiV1* api)
     {
         try
@@ -83,13 +83,13 @@ public static class NewEngineScriptExports
         catch { return 0; }
     }
 
-    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Activate")]
+    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Activate", CallConvs = new[] { typeof(CallConvCdecl) })]
     public static int Activate(ulong token) => Invoke(token, script => script.OnActivate());
 
-    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Deactivate")]
+    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Deactivate", CallConvs = new[] { typeof(CallConvCdecl) })]
     public static int Deactivate(ulong token) => Invoke(token, script => script.OnDeactivate());
 
-    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Update")]
+    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Update", CallConvs = new[] { typeof(CallConvCdecl) })]
     public static void Update(ulong token, float deltaTime, double gameTime)
     {
         if (Instances.TryGetValue(token, out var script))
@@ -98,7 +98,7 @@ public static class NewEngineScriptExports
         }
     }
 
-    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_FixedUpdate")]
+    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_FixedUpdate", CallConvs = new[] { typeof(CallConvCdecl) })]
     public static void FixedUpdate(ulong token, float fixedDeltaTime, double gameTime)
     {
         if (Instances.TryGetValue(token, out var script))
@@ -107,7 +107,7 @@ public static class NewEngineScriptExports
         }
     }
 
-    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Destroy")]
+    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Destroy", CallConvs = new[] { typeof(CallConvCdecl) })]
     public static int Destroy(ulong token)
     {
         if (!Instances.TryRemove(token, out var script)) return 0;
