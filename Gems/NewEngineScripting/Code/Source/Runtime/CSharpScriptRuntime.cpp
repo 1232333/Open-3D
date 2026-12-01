@@ -80,7 +80,7 @@ namespace NewEngine::Scripting
         {
             return ScriptResult::Failure("C# script requires a compiled NativeAOT library path.");
         }
-        if (m_modules.find(asset.m_assetPath) != m_modules.end())
+        if (m_modules.find(std::string(asset.m_assetPath.c_str(), asset.m_assetPath.size())) != m_modules.end())
         {
             return ScriptResult::Success();
         }
