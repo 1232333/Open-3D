@@ -81,11 +81,13 @@ namespace NewEngine::Scripting
         m_runtimeReady = true;
         m_fixedTimeAccumulator = 0.0f;
         m_gameTime = 0.0;
+        ScriptSystemRequestBus::Handler::BusConnect();
         AZ::TickBus::Handler::BusConnect();
     }
 
     void ScriptSystemComponent::Deactivate()
     {
+        ScriptSystemRequestBus::Handler::BusDisconnect();
         AZ::TickBus::Handler::BusDisconnect();
         m_runtimeReady = false;
         m_runtimeManager.ShutdownAll();
@@ -134,6 +136,51 @@ namespace NewEngine::Scripting
         {
             m_fixedTimeAccumulator = 0.0f;
         }
+    }
+
+
+    ScriptResult ScriptSystemComponent::LoadAndActivate(
+        const ScriptAsset& asset, AZ::EntityId owner, ScriptInstanceHandle& outHandle)
+    {
+        outHandle.Reset();
+        if (!m_runtimeReady)
+        {
+            return ScriptResult::Failure("NewEngine scripting system is not ready.");
+        }
+
+        ScriptResult result = m_runtimeManager.Load(asset);
+        if (!result.m_success)
+        {
+            return result;
+        }
+
+        result = m_runtimeManager.CreateInstance(asset, owner, outHandle);
+        if (!result.m_success)
+        {
+            m_runtimeManager.Unload(asset);
+            return result;
+        }
+
+        result = m_runtimeManager.ActivateInstance(asset.m_language, outHandle);
+        if (!result.m_success)
+        {
+            m_runtimeManager.DestroyInstance(asset.m_language, outHandle);
+            m_runtimeManager.Unload(asset);
+            outHandle.Reset();
+            return result;
+        }
+        return ScriptResult::Success();
+    }
+
+    void ScriptSystemComponent::DeactivateAndUnload(const ScriptAsset& asset, ScriptInstanceHandle handle)
+    {
+        if (!handle.IsValid())
+        {
+            return;
+        }
+        m_runtimeManager.DeactivateInstance(asset.m_language, handle);
+        m_runtimeManager.DestroyInstance(asset.m_language, handle);
+        m_runtimeManager.Unload(asset);
     }
 
     ScriptInstanceRegistry& ScriptSystemComponent::GetInstanceRegistry()
