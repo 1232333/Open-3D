@@ -1,0 +1,33 @@
+#include "ScriptSystemComponent.h"
+
+#include <AzCore/Serialization/SerializeContext.h>
+
+namespace NewEngine::Scripting
+{
+    void ScriptSystemComponent::Reflect(AZ::ReflectContext* context)
+    {
+        if (auto* serializeContext = azrtti_cast<AZ::SerializeContext*>(context))
+        {
+            serializeContext->Class<ScriptSystemComponent, AZ::Component>()
+                ->Version(1);
+        }
+    }
+
+    void ScriptSystemComponent::GetProvidedServices(AZ::ComponentDescriptor::DependencyArrayType& services)
+    {
+        services.push_back(AZ_CRC_CE("NewEngineScriptingService"));
+    }
+
+    void ScriptSystemComponent::GetIncompatibleServices(AZ::ComponentDescriptor::DependencyArrayType& services)
+    {
+        services.push_back(AZ_CRC_CE("NewEngineScriptingService"));
+    }
+
+    void ScriptSystemComponent::Activate()
+    {
+    }
+
+    void ScriptSystemComponent::Deactivate()
+    {
+    }
+}
