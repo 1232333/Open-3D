@@ -4,6 +4,21 @@
 
 namespace NewEngine::Scripting
 {
+    namespace
+    {
+        ScriptResult MissingRuntime(ScriptLanguage language)
+        {
+            const char* name = "unknown";
+            switch (language)
+            {
+            case ScriptLanguage::Lua: name = "Lua"; break;
+            case ScriptLanguage::CSharp: name = "C#"; break;
+            case ScriptLanguage::Blueprint: name = "Blueprint"; break;
+            }
+            return ScriptResult::Failure(AZStd::string::format("No runtime is registered for %s.", name));
+        }
+    }
+
     ScriptRuntimeManager::~ScriptRuntimeManager()
     {
         ShutdownAll();
@@ -64,8 +79,6 @@ namespace NewEngine::Scripting
             ScriptResult result = runtime->Initialize();
             if (!result.m_success)
             {
-                // Include the failing runtime in cleanup: Initialize may have
-                // acquired resources before reporting failure.
                 runtime->Shutdown();
                 ShutdownAll();
                 return result;
@@ -85,6 +98,70 @@ namespace NewEngine::Scripting
             m_runtimes[m_initializedCount]->Shutdown();
         }
         m_initialized = false;
+    }
+
+    ScriptResult ScriptRuntimeManager::Load(const ScriptAsset& asset)
+    {
+        if (!m_initialized)
+        {
+            return ScriptResult::Failure("Script runtimes are not initialized.");
+        }
+        IScriptRuntime* runtime = FindRuntime(asset.m_language);
+        return runtime ? runtime->Load(asset) : MissingRuntime(asset.m_language);
+    }
+
+    ScriptResult ScriptRuntimeManager::Unload(const ScriptAsset& asset)
+    {
+        if (!m_initialized)
+        {
+            return ScriptResult::Failure("Script runtimes are not initialized.");
+        }
+        IScriptRuntime* runtime = FindRuntime(asset.m_language);
+        return runtime ? runtime->Unload(asset) : MissingRuntime(asset.m_language);
+    }
+
+    ScriptResult ScriptRuntimeManager::CreateInstance(
+        const ScriptAsset& asset, AZ::EntityId owner, ScriptInstanceHandle& outHandle)
+    {
+        outHandle.Reset();
+        if (!m_initialized)
+        {
+            return ScriptResult::Failure("Script runtimes are not initialized.");
+        }
+        IScriptRuntime* runtime = FindRuntime(asset.m_language);
+        return runtime ? runtime->CreateInstance(asset, owner, outHandle) : MissingRuntime(asset.m_language);
+    }
+
+    ScriptResult ScriptRuntimeManager::ActivateInstance(ScriptLanguage language, ScriptInstanceHandle handle)
+    {
+        if (!m_initialized)
+        {
+            return ScriptResult::Failure("Script runtimes are not initialized.");
+        }
+        IScriptRuntime* runtime = FindRuntime(language);
+        return runtime ? runtime->Activate(handle) : MissingRuntime(language);
+    }
+
+    void ScriptRuntimeManager::DeactivateInstance(ScriptLanguage language, ScriptInstanceHandle handle)
+    {
+        if (m_initialized)
+        {
+            if (IScriptRuntime* runtime = FindRuntime(language))
+            {
+                runtime->Deactivate(handle);
+            }
+        }
+    }
+
+    void ScriptRuntimeManager::DestroyInstance(ScriptLanguage language, ScriptInstanceHandle handle)
+    {
+        if (m_initialized)
+        {
+            if (IScriptRuntime* runtime = FindRuntime(language))
+            {
+                runtime->DestroyInstance(handle);
+            }
+        }
     }
 
     void ScriptRuntimeManager::UpdateAll(const ScriptContext& context)
