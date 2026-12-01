@@ -6,6 +6,7 @@ set(FILES
     Source/Core/ScriptInstanceRegistry.cpp
     Source/Core/ScriptRuntimeManager.cpp
     Source/Runtime/LuaScriptRuntime.cpp
+    Source/Runtime/ScriptCanvasRuntime.cpp
     Include/NewEngine/Scripting/ScriptTypes.h
     Include/NewEngine/Scripting/IScriptRuntime.h
     Include/NewEngine/Scripting/IScriptApiModule.h
@@ -13,5 +14,6 @@ set(FILES
     Include/NewEngine/Scripting/ScriptInstanceRegistry.h
     Include/NewEngine/Scripting/ScriptRuntimeManager.h
     Include/NewEngine/Scripting/LuaScriptRuntime.h
+    Include/NewEngine/Scripting/ScriptCanvasRuntime.h
     Include/NewEngine/Scripting/ScriptApiModuleDescriptor.h
 )
