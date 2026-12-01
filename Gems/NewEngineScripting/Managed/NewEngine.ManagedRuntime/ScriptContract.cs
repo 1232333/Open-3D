@@ -44,6 +44,7 @@ public static unsafe class NewEngineApi
 public interface INewEngineScript
 {
     void OnCreate(ulong ownerEntityId) { }
+    void OnStart() { }
     void OnActivate() { }
     void OnDeactivate() { }
     void OnUpdate(float deltaTime, double gameTime) { }
@@ -62,6 +63,7 @@ public sealed class GameScript : INewEngineScript
         _ownerEntityId = ownerEntityId;
     }
 
+    public void OnStart() { }
     public void OnActivate() { }
     public void OnDeactivate() { }
 
@@ -96,6 +98,9 @@ public static class NewEngineScriptExports
         }
         catch { return 0; }
     }
+
+    [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Start", CallConvs = new[] { typeof(CallConvCdecl) })]
+    public static int Start(ulong token) => Invoke(token, script => script.OnStart());
 
     [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Activate", CallConvs = new[] { typeof(CallConvCdecl) })]
     public static int Activate(ulong token) => Invoke(token, script => script.OnActivate());
