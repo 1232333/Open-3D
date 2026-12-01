@@ -29,3 +29,17 @@ and ABI validation; it is not claimed by this first implementation.
 Each compiled script library is a separate native module. The current sample
 builds one `GameScript` type per library and uses an opaque token for each
 runtime instance. Exceptions are contained at the unmanaged boundary.
+
+## Runtime integration notes
+
+- Lua assets are loaded through O3DE FileIO and executed in isolated
+  `AZ::ScriptContext` instances. Lifecycle globals are `owner_entity_id`,
+  `delta_time`, `fixed_delta_time`, and `game_time`.
+- Blueprint assets must be compiled Script Canvas runtime assets. Set both
+  `ScriptAsset.m_assetId` and `ScriptAsset.m_assetPath` before loading.
+- Lua and Script Canvas use O3DE BehaviorContext. The initial shared Core API
+  exposes `NewEngine_GetDeltaTime`, `NewEngine_IsEntityActive`, and
+  `NewEngine_GetEntityName`.
+- C# uses the same native entity/time services through the versioned
+  `NativeApiV1` function table. More API groups will be added through this
+  versioned table and the shared BehaviorContext modules.
