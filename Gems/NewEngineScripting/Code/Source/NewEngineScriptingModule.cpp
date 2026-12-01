@@ -1,4 +1,5 @@
 #include "Components/ScriptSystemComponent.h"
+#include <NewEngine/Scripting/ScriptComponent.h>
 
 #include <AzCore/Module/Module.h>
 
@@ -13,7 +14,8 @@ namespace NewEngine::Scripting
         NewEngineScriptingModule()
         {
             m_descriptors.insert(m_descriptors.end(), {
-                ScriptSystemComponent::CreateDescriptor()
+                ScriptSystemComponent::CreateDescriptor(),
+                ScriptComponent::CreateDescriptor()
             });
         }
 
