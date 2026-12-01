@@ -1,6 +1,7 @@
 #include "ScriptSystemComponent.h"
 
 #include <AzCore/Serialization/SerializeContext.h>
+#include <AzCore/Debug/Trace.h>
 
 namespace NewEngine::Scripting
 {
@@ -25,7 +26,9 @@ namespace NewEngine::Scripting
 
     void ScriptSystemComponent::Activate()
     {
-        m_runtimeManager.InitializeAll();
+        const ScriptResult result = m_runtimeManager.InitializeAll();
+        AZ_Error("NewEngineScripting", result.m_success,
+            "Script runtime initialization failed: %s", result.m_message.c_str());
     }
 
     void ScriptSystemComponent::Deactivate()
