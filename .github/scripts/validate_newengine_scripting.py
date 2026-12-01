@@ -73,6 +73,7 @@ try:
         contract_text = contract.read_text(encoding="utf-8")
         for export in (
             "NewEngineScript_Create",
+            "NewEngineScript_Start",
             "NewEngineScript_Activate",
             "NewEngineScript_Deactivate",
             "NewEngineScript_Update",
