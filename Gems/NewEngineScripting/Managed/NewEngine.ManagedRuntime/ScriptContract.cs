@@ -4,6 +4,31 @@ using System.Runtime.InteropServices;
 
 namespace NewEngine.ManagedRuntime;
 
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct NativeApiV1
+{
+    public uint Version;
+    public delegate* unmanaged[Cdecl]<float> GetDeltaTime;
+    public delegate* unmanaged[Cdecl]<ulong, int> IsEntityActive;
+}
+
+public static unsafe class NewEngineApi
+{
+    private static delegate* unmanaged[Cdecl]<float> _getDeltaTime;
+    private static delegate* unmanaged[Cdecl]<ulong, int> _isEntityActive;
+
+    internal static void Bind(NativeApiV1* api)
+    {
+        if (api == null || api->Version != 1) return;
+        _getDeltaTime = api->GetDeltaTime;
+        _isEntityActive = api->IsEntityActive;
+    }
+
+    public static float GetDeltaTime() => _getDeltaTime == null ? 0.0f : _getDeltaTime();
+    public static bool IsEntityActive(ulong entityId) =>
+        _isEntityActive != null && _isEntityActive(entityId) != 0;
+}
+
 public interface INewEngineScript
 {
     void OnCreate(ulong ownerEntityId) { }
@@ -32,10 +57,11 @@ public static class NewEngineScriptExports
     private static long _nextToken;
 
     [UnmanagedCallersOnly(EntryPoint = "NewEngineScript_Create")]
-    public static ulong Create(ulong ownerEntityId)
+    public static unsafe ulong Create(ulong ownerEntityId, NativeApiV1* api)
     {
         try
         {
+            NewEngineApi.Bind(api);
             ulong token = unchecked((ulong)Interlocked.Increment(ref _nextToken));
             if (token == 0) return 0;
             var instance = new GameScript();
