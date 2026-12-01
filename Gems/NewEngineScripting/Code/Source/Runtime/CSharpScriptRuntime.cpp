@@ -78,7 +78,7 @@ namespace NewEngine::Scripting
                 "C# NativeAOT module is missing one or more NewEngineScript_* ABI exports.");
         }
 
-        m_modules.emplace(asset.m_assetPath, std::move(module));
+        m_modules.emplace(std::string(asset.m_assetPath.c_str(), asset.m_assetPath.size()), std::move(module));
         return ScriptResult::Success();
     }
 
@@ -88,7 +88,7 @@ namespace NewEngine::Scripting
         {
             return ScriptResult::Failure("C# runtime is not initialized.");
         }
-        const auto moduleIt = m_modules.find(asset.m_assetPath);
+        const auto moduleIt = m_modules.find(std::string(asset.m_assetPath.c_str(), asset.m_assetPath.size()));
         if (moduleIt == m_modules.end())
         {
             return ScriptResult::Success();
