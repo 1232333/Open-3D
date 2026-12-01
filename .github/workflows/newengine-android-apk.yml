@@ -1,0 +1,173 @@
+name: NewEngine Android ARM64 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [NewEngine]
+    paths:
+      - "Gems/NewEngineScripting/**"
+      - "AutomatedTesting/project.json"
+      - ".github/workflows/newengine-android-apk.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: newengine-android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android-arm64:
+    name: Compile O3DE + NewEngineScripting and package APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    env:
+      LY_PACKAGE_SERVER_URLS: "https://prod.packages.o3debinaries.org;https://dev.packages.o3debinaries.org"
+      LY_3RDPARTY_PATH: ${{ github.workspace }}/3rdParty
+      ANDROID_NDK_VERSION: "27.3.13750724"
+      ANDROID_API_LEVEL: "35"
+      GRADLE_VERSION: "8.13"
+
+    steps:
+      - name: Check available disk
+        id: disk
+        run: |
+          available=$(df "$GITHUB_WORKSPACE" --output=avail --block-size=1G | tail -1 | tr -d ' ')
+          echo "Available disk: ${available}GB"
+          if [ "$available" -lt 70 ]; then
+            echo "resize=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "resize=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Expand runner disk
+        if: steps.disk.outputs.resize == 'true'
+        uses: easimon/maximize-build-space@v10
+        with:
+          root-reserve-mb: 8000
+          swap-size-mb: 200
+          remove-dotnet: true
+          remove-haskell: true
+          remove-codeql: true
+          remove-docker-images: true
+
+      - name: Checkout engine and LFS assets
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up CMake and Ninja
+        uses: lukka/get-cmake@v3
+        with:
+          cmakeVersion: "4.2.3"
+          ninjaVersion: "1.13.2"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Install host Clang
+        run: |
+          wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh
+          chmod +x /tmp/llvm.sh
+          sudo /tmp/llvm.sh 18
+          sudo apt-get install -y lld-18
+          echo "CC=$(which clang-18)" >> "$GITHUB_ENV"
+          echo "CXX=$(which clang++-18)" >> "$GITHUB_ENV"
+
+      - name: Prepare O3DE dependencies and Python
+        run: |
+          mkdir -p .o3de build 3rdParty
+          ln -sfn "$GITHUB_WORKSPACE/.o3de" "$HOME/.o3de"
+          sudo scripts/build/build_node/Platform/Linux/install-ubuntu.sh
+          ./python/get_python.sh
+          ./python/pip.sh install tempfile2 PyGithub
+
+      - name: Install Android SDK and NDK
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses --sdk_root="$ANDROID_HOME"
+          yes | "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-${ANDROID_API_LEVEL}" \
+            "build-tools;35.0.0" \
+            "ndk;${ANDROID_NDK_VERSION}" \
+            --sdk_root="$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "LY_NDK_DIR=$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "JDK_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      - name: Register engine and configure Android
+        run: |
+          scripts/o3de.sh register --this-engine
+          scripts/o3de.sh android-configure --set-value sdk.root="$ANDROID_HOME" --global
+          scripts/o3de.sh android-configure --set-value platform.sdk.api="${ANDROID_API_LEVEL}" --global
+          scripts/o3de.sh android-configure --set-value ndk.version="${ANDROID_NDK_VERSION}" --global
+          scripts/o3de.sh android-configure --set-value android.gradle.plugin=8.1.0 --global
+          scripts/o3de.sh android-configure --set-value asset.mode=PAK --global
+          scripts/o3de.sh android-configure --set-value gradle.home="$(dirname "$(dirname "$(command -v gradle)")")" --global
+          scripts/o3de.sh android-configure --validate --global
+
+      - name: Compile Android ARM64 engine and NewEngineScripting Gem
+        timeout-minutes: 300
+        run: |
+          python/python.sh -u scripts/build/ci_build.py --platform Android --type profile
+
+      - name: Build Asset Processor and cook Android assets
+        timeout-minutes: 120
+        run: |
+          python/python.sh -u scripts/build/ci_build.py --platform Android --type asset_profile
+
+      - name: Export AutomatedTesting project as Android APK
+        timeout-minutes: 180
+        env:
+          O3DE_ENGINE_PATH: ${{ github.workspace }}
+          PROJECT_PATH: ${{ github.workspace }}/AutomatedTesting
+        run: |
+          scripts/o3de.sh export-project \
+            -es export_source_android.py \
+            -pp AutomatedTesting \
+            -abp build/newengine-android \
+            -ll INFO \
+            --config profile \
+            --asset-mode PAK
+
+      - name: Sign and verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find build/newengine-android -type f -name '*.apk' | head -n 1)"
+          if [[ -z "$apk" ]]; then
+            echo "No APK was generated under build/newengine-android"
+            find build/newengine-android -maxdepth 5 -type f | head -200
+            exit 1
+          fi
+          build_tools="$ANDROID_HOME/build-tools/35.0.0"
+          key="$RUNNER_TEMP/newengine-debug.keystore"
+          "$JAVA_HOME/bin/keytool" -genkeypair -noprompt \
+            -keystore "$key" -storepass android \
+            -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          "$build_tools/zipalign" -f -p 4 "$apk" "$RUNNER_TEMP/NewEngine-aligned.apk"
+          "$build_tools/apksigner" sign --ks "$key" --ks-pass pass:android \
+            --key-pass pass:android --out "$GITHUB_WORKSPACE/NewEngine-Android-arm64.apk" \
+            "$RUNNER_TEMP/NewEngine-aligned.apk"
+          "$build_tools/apksigner" verify --verbose "$GITHUB_WORKSPACE/NewEngine-Android-arm64.apk"
+          ls -lh "$GITHUB_WORKSPACE/NewEngine-Android-arm64.apk"
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NewEngine-Android-arm64-APK
+          path: NewEngine-Android-arm64.apk
+          if-no-files-found: error
+          retention-days: 14
