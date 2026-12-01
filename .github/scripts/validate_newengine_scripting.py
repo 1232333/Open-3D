@@ -42,6 +42,45 @@ try:
                     actual.add(path.relative_to(CODE).as_posix())
     for relative in sorted(actual - listed):
         errors.append(f"Source file is not registered in FILES: Code/{relative}")
+
+    expected_runtime_sources = {
+        "Source/Runtime/LuaScriptRuntime.cpp",
+        "Source/Runtime/ScriptCanvasRuntime.cpp",
+        "Source/Runtime/CSharpScriptRuntime.cpp",
+        "Source/Api/CoreGameplayApiModule.cpp",
+    }
+    for relative in sorted(expected_runtime_sources - listed):
+        errors.append(f"Required runtime source is not registered: Code/{relative}")
+
+    cmake = (CODE / "CMakeLists.txt").read_text(encoding="utf-8")
+    if "Gem::ScriptCanvas" not in cmake:
+        errors.append("Code/CMakeLists.txt: missing Gem::ScriptCanvas dependency")
+
+    managed = GEM / "Managed" / "NewEngine.ManagedRuntime"
+    project = managed / "NewEngine.ManagedRuntime.csproj"
+    contract = managed / "ScriptContract.cs"
+    if not project.is_file():
+        errors.append("Managed: missing NativeAOT project file")
+    else:
+        project_text = project.read_text(encoding="utf-8")
+        if "<PublishAot>true</PublishAot>" not in project_text:
+            errors.append("Managed project: PublishAot must be enabled")
+        if "<NativeLib>Shared</NativeLib>" not in project_text:
+            errors.append("Managed project: NativeLib must be Shared")
+    if not contract.is_file():
+        errors.append("Managed: missing ScriptContract.cs")
+    else:
+        contract_text = contract.read_text(encoding="utf-8")
+        for export in (
+            "NewEngineScript_Create",
+            "NewEngineScript_Activate",
+            "NewEngineScript_Deactivate",
+            "NewEngineScript_Update",
+            "NewEngineScript_FixedUpdate",
+            "NewEngineScript_Destroy",
+        ):
+            if export not in contract_text:
+                errors.append(f"Managed ABI export missing: {export}")
 except Exception as exc:
     errors.append(f"newenginescripting_shared_files.cmake: {exc}")
 
