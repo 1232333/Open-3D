@@ -1,5 +1,6 @@
 #pragma once
 
+#include <AzCore/base.h>
 #include <AzCore/Component/EntityId.h>
 #include <AzCore/Math/Uuid.h>
 #include <AzCore/std/string/string.h>
@@ -21,6 +22,25 @@ namespace NewEngine::Scripting
         Created,
         Active,
         Failed
+    };
+
+    // Stable, generation-checked identity for one script instance.
+    // A recycled numeric id must always receive a new generation.
+    struct ScriptInstanceHandle
+    {
+        AZ::u64 m_id = 0;
+        AZ::u64 m_generation = 0;
+
+        bool IsValid() const
+        {
+            return m_id != 0 && m_generation != 0;
+        }
+
+        void Reset()
+        {
+            m_id = 0;
+            m_generation = 0;
+        }
     };
 
     struct ScriptAsset
