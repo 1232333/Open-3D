@@ -36,6 +36,7 @@ namespace NewEngine::Scripting
             std::unique_ptr<AZ::ScriptContext> m_context;
             AZ::EntityId m_owner;
             bool m_active = false;
+            bool m_started = false;
         };
 
         bool ExecuteCallback(Instance& instance, const char* callback, const ScriptContext* frameContext = nullptr);
