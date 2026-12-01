@@ -38,7 +38,7 @@ namespace NewEngine::Scripting
                 entity, &AZ::ComponentApplicationRequests::FindEntity, AZ::EntityId(entityId));
             const AZStd::string emptyName;
             const AZStd::string& name = entity ? entity->GetName() : emptyName;
-            const size_t copyLength = AZStd::min(name.size(), static_cast<size_t>(capacity - 1));
+            const size_t copyLength = std::min(name.size(), static_cast<size_t>(capacity - 1));
             if (copyLength > 0)
             {
                 std::memcpy(buffer, name.data(), copyLength);
