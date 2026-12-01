@@ -12,6 +12,7 @@ ly_add_target(
         PRIVATE
             AZ::AzCore
             AZ::AzFramework
+            Gem::ScriptCanvas
 )
 
 ly_add_source_properties(
