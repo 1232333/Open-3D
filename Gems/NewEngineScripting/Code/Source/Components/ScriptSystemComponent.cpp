@@ -1,6 +1,7 @@
 #include "ScriptSystemComponent.h"
 #include <NewEngine/Scripting/LuaScriptRuntime.h>
 #include <NewEngine/Scripting/ScriptCanvasRuntime.h>
+#include <NewEngine/Scripting/CoreGameplayApiModule.h>
 
 #include <AzCore/std/algorithm.h>
 #include <memory>
@@ -33,6 +34,15 @@ namespace NewEngine::Scripting
 
     void ScriptSystemComponent::Activate()
     {
+        if (!m_apiReflected)
+        {
+            if (m_apiRegistry.GetModuleCount() == 0)
+            {
+                const bool registered = m_apiRegistry.RegisterModule(std::make_unique<CoreGameplayApiModule>());
+                AZ_Error("NewEngineScripting", registered, "Failed to register Core Gameplay API module.");
+            }
+        }
+
         if (!m_runtimeManager.FindRuntime(ScriptLanguage::Lua))
         {
             const bool registered = m_runtimeManager.RegisterRuntime(std::make_unique<LuaScriptRuntime>());
@@ -55,9 +65,10 @@ namespace NewEngine::Scripting
         AZ::BehaviorContext* behaviorContext = nullptr;
         AZ::ComponentApplicationBus::BroadcastResult(
             behaviorContext, &AZ::ComponentApplicationRequests::GetBehaviorContext);
-        if (behaviorContext)
+        if (behaviorContext && !m_apiReflected)
         {
             m_apiRegistry.ReflectAll(*behaviorContext);
+            m_apiReflected = true;
         }
 
         m_runtimeReady = true;
@@ -70,7 +81,6 @@ namespace NewEngine::Scripting
     {
         AZ::TickBus::Handler::BusDisconnect();
         m_runtimeReady = false;
-        m_apiRegistry.ShutdownAll();
         m_runtimeManager.ShutdownAll();
         m_instanceRegistry.Clear();
         m_fixedTimeAccumulator = 0.0f;
