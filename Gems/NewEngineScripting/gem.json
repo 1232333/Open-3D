@@ -10,5 +10,7 @@
     "summary": "Unified Lua, C# and Script Canvas integration foundation for NewEngine.",
     "canonical_tags": ["Gem"],
     "user_tags": ["NewEngine", "Scripting", "Lua", "CSharp", "ScriptCanvas"],
-    "dependencies": []
+    "dependencies": [
+        "ScriptCanvas"
+    ]
 }
