@@ -11,6 +11,13 @@
 
 namespace NewEngine::Scripting
 {
+    struct NativeApiV1
+    {
+        AZ::u32 m_version;
+        float (*m_getDeltaTime)();
+        int (*m_isEntityActive)(AZ::u64 entityId);
+    };
+
     // Loads ahead-of-time compiled .NET NativeAOT shared libraries.
     // This keeps the engine ABI C-compatible and avoids embedding CoreCLR
     // into the O3DE process. Android support is a separate toolchain target.
@@ -31,7 +38,7 @@ namespace NewEngine::Scripting
         void FixedUpdate(const ScriptContext& context) override;
 
     private:
-        using CreateFunction = AZ::u64(*)(AZ::u64 ownerEntityId);
+        using CreateFunction = AZ::u64(*)(AZ::u64 ownerEntityId, const NativeApiV1* api);
         using InstanceFunction = int(*)(AZ::u64 instanceToken);
         using UpdateFunction = void(*)(AZ::u64 instanceToken, float deltaTime, double gameTime);
 
