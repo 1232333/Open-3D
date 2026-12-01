@@ -1,4 +1,8 @@
 #include "ScriptSystemComponent.h"
+#include <NewEngine/Scripting/LuaScriptRuntime.h>
+
+#include <AzCore/std/algorithm.h>
+#include <memory>
 
 #include <AzCore/Serialization/SerializeContext.h>
 #include <AzCore/Debug/Trace.h>
@@ -28,6 +32,12 @@ namespace NewEngine::Scripting
 
     void ScriptSystemComponent::Activate()
     {
+        if (!m_runtimeManager.FindRuntime(ScriptLanguage::Lua))
+        {
+            const bool registered = m_runtimeManager.RegisterRuntime(std::make_unique<LuaScriptRuntime>());
+            AZ_Error("NewEngineScripting", registered, "Failed to register the built-in O3DE Lua runtime.");
+        }
+
         const ScriptResult result = m_runtimeManager.InitializeAll();
         if (!result.m_success)
         {
