@@ -1,6 +1,7 @@
 #pragma once
 
 #include <AzCore/Component/Component.h>
+#include <NewEngine/Scripting/ScriptInstanceRegistry.h>
 
 namespace NewEngine::Scripting
 {
@@ -16,5 +17,10 @@ namespace NewEngine::Scripting
 
         void Activate() override;
         void Deactivate() override;
+
+        ScriptInstanceRegistry& GetInstanceRegistry();
+
+    private:
+        ScriptInstanceRegistry m_instanceRegistry;
     };
 }
