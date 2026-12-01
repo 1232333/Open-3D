@@ -1,6 +1,8 @@
 #pragma once
 
 #include <AzCore/Component/Component.h>
+#include <AzCore/Component/TickBus.h>
+#include <NewEngine/Scripting/ScriptApiRegistry.h>
 #include <NewEngine/Scripting/ScriptInstanceRegistry.h>
 #include <NewEngine/Scripting/ScriptRuntimeManager.h>
 
@@ -8,6 +10,7 @@ namespace NewEngine::Scripting
 {
     class ScriptSystemComponent final
         : public AZ::Component
+        , private AZ::TickBus::Handler
     {
     public:
         AZ_COMPONENT(ScriptSystemComponent, "{A21B3E5D-46F1-4D89-9C2A-1E0B4C6D8F10}");
@@ -18,12 +21,22 @@ namespace NewEngine::Scripting
 
         void Activate() override;
         void Deactivate() override;
+        int GetTickOrder() override;
+        void OnTick(float deltaTime, AZ::ScriptTimePoint time) override;
 
         ScriptInstanceRegistry& GetInstanceRegistry();
         ScriptRuntimeManager& GetRuntimeManager();
+        ScriptApiRegistry& GetApiRegistry();
+        void SetPaused(bool paused);
 
     private:
         ScriptInstanceRegistry m_instanceRegistry;
         ScriptRuntimeManager m_runtimeManager;
+        ScriptApiRegistry m_apiRegistry;
+        float m_fixedTimeStep = 1.0f / 60.0f;
+        float m_fixedTimeAccumulator = 0.0f;
+        double m_gameTime = 0.0;
+        bool m_paused = false;
+        bool m_runtimeReady = false;
     };
 }
