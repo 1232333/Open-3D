@@ -4,6 +4,7 @@ The native C++ runtime loads one compiled NativeAOT shared library per C# script
 asset. The library must export these C ABI entry points:
 
 - `NewEngineScript_Create(ulong ownerEntityId) -> ulong`
+- `NewEngineScript_Start(ulong instanceToken) -> int`
 - `NewEngineScript_Activate(ulong instanceToken) -> int`
 - `NewEngineScript_Deactivate(ulong instanceToken) -> int`
 - `NewEngineScript_Update(ulong instanceToken, float deltaTime, double gameTime) -> void`
