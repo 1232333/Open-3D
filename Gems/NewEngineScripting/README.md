@@ -19,10 +19,11 @@ replace either VM or graph engine.
 2. Select Lua, C#, or Blueprint.
 3. Set the script asset path.
 4. For Blueprint, also set the compiled Script Canvas AssetId.
-5. Entity activation loads the asset, creates an instance, calls
-   `OnCreate`, `OnStart`, and `OnActivate`.
-6. Entity deactivation calls `OnDeactivate`, `OnDestroy`, and releases
-   the instance.
+5. Entity activation loads the asset and creates an instance. Lua and C# then
+   receive `OnCreate`, `OnStart`, and `OnActivate`; Blueprint starts its
+   compiled Script Canvas graph through `Executor::Execute`.
+6. Entity deactivation calls Lua/C# `OnDeactivate` and `OnDestroy`, stops the
+   Blueprint executor, and releases the instance.
 
 The required `ScriptSystemComponent` is installed by the Gem module and
 drives per-frame and fixed-step updates through O3DE TickBus.
