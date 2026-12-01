@@ -47,6 +47,7 @@ namespace NewEngine::Scripting
         {
             AZStd::unique_ptr<AZ::DynamicModuleHandle> m_library;
             CreateFunction m_create = nullptr;
+            InstanceFunction m_start = nullptr;
             InstanceFunction m_activate = nullptr;
             InstanceFunction m_deactivate = nullptr;
             InstanceFunction m_destroy = nullptr;
@@ -59,6 +60,7 @@ namespace NewEngine::Scripting
             Module* m_module = nullptr;
             AZ::u64 m_managedToken = 0;
             bool m_active = false;
+            bool m_started = false;
         };
 
         Instance* FindInstance(ScriptInstanceHandle handle);
