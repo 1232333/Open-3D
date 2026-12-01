@@ -1,5 +1,6 @@
 #include "ScriptSystemComponent.h"
 #include <NewEngine/Scripting/LuaScriptRuntime.h>
+#include <NewEngine/Scripting/ScriptCanvasRuntime.h>
 
 #include <AzCore/std/algorithm.h>
 #include <memory>
@@ -36,6 +37,11 @@ namespace NewEngine::Scripting
         {
             const bool registered = m_runtimeManager.RegisterRuntime(std::make_unique<LuaScriptRuntime>());
             AZ_Error("NewEngineScripting", registered, "Failed to register the built-in O3DE Lua runtime.");
+        }
+        if (!m_runtimeManager.FindRuntime(ScriptLanguage::Blueprint))
+        {
+            const bool registered = m_runtimeManager.RegisterRuntime(std::make_unique<ScriptCanvasRuntime>());
+            AZ_Error("NewEngineScripting", registered, "Failed to register the O3DE Script Canvas runtime.");
         }
 
         const ScriptResult result = m_runtimeManager.InitializeAll();
