@@ -1,0 +1,14 @@
+{
+    "project_name": "NewEngineSmokeTest",
+    "product_name": "NewEngineSmokeTest",
+    "version": "0.1.0",
+    "executable_name": "NewEngineSmokeTestLauncher",
+    "modules": [],
+    "project_id": "{7C6D1A4E-2F93-4B8D-9A61-5E0C4B7A2D31}",
+    "display_name": "NewEngine Scripting Smoke Test",
+    "gem_names": [
+        "NewEngineScripting",
+        "Atom",
+        "LmbrCentral"
+    ]
+}
