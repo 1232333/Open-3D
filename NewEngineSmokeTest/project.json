@@ -8,6 +8,10 @@
     "display_name": "NewEngine Scripting Smoke Test",
     "gem_names": [
         "NewEngineScripting",
+        "ScriptCanvas",
+        "ScriptEvents",
+        "ExpressionEvaluation",
+        "GraphCanvas",
         "Atom",
         "LmbrCentral"
     ]
