@@ -7,6 +7,7 @@ on:
     paths:
       - "Gems/NewEngineScripting/**"
       - "AutomatedTesting/project.json"
+      - "NewEngineSmokeTest/project.json"
       - ".github/workflows/newengine-android-apk.yml"
 
 permissions:
@@ -129,14 +130,23 @@ jobs:
           scripts/o3de.sh android-configure --set-value gradle.home="$(dirname "$(dirname "$(command -v gradle)")")" --global
           scripts/o3de.sh android-configure --validate --global
 
+      - name: Register minimal NewEngine smoke-test project
+        run: |
+          mkdir -p NewEngineSmokeTest/Assets NewEngineSmokeTest/Config NewEngineSmokeTest/Registry
+          scripts/o3de.sh register --project-path "$GITHUB_WORKSPACE/NewEngineSmokeTest"
+
       - name: Compile Android ARM64 engine and NewEngineScripting Gem
         timeout-minutes: 300
+        env:
+          CMAKE_LY_PROJECTS: NewEngineSmokeTest
         run: |
           python/python.sh -u scripts/build/ci_build.py --platform Android --type profile
 
       - name: Build Asset Processor and cook Android assets
-        # AssetProcessorBatch pulls in substantial editor-side C++ dependencies on first build.
+        # The smoke-test project enables only the scripting and renderer runtime gems.
         timeout-minutes: 240
+        env:
+          CMAKE_LY_PROJECTS: NewEngineSmokeTest
         run: |
           python/python.sh -u scripts/build/ci_build.py --platform Android --type asset_profile
 
@@ -144,11 +154,11 @@ jobs:
         timeout-minutes: 180
         env:
           O3DE_ENGINE_PATH: ${{ github.workspace }}
-          PROJECT_PATH: ${{ github.workspace }}/AutomatedTesting
+          PROJECT_PATH: ${{ github.workspace }}/NewEngineSmokeTest
         run: |
           scripts/o3de.sh export-project \
             -es export_source_android.py \
-            -pp AutomatedTesting \
+            -pp NewEngineSmokeTest \
             -abp build/newengine-android \
             -ll INFO \
             --config profile \
