@@ -8,6 +8,7 @@ on:
       - "Gems/NewEngineScripting/**"
       - "AutomatedTesting/project.json"
       - "NewEngineSmokeTest/project.json"
+      - "NewEngineSmokeTest/CMakeLists.txt"
       - ".github/workflows/newengine-android-apk.yml"
 
 permissions:
