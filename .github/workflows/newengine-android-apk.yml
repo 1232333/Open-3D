@@ -163,6 +163,7 @@ jobs:
             -pp NewEngineSmokeTest \
             -abp build/newengine-android \
             -ll INFO \
+            -- \
             --config profile \
             --asset-mode PAK
 
