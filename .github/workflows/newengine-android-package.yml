@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 180
     env:
       LY_PACKAGE_SERVER_URLS: "https://prod.packages.o3debinaries.org;https://dev.packages.o3debinaries.org"
-      LY_3RDPARTY_PATH: \${{ github.workspace }}/3rdParty
+      LY_3RDPARTY_PATH: ${{ github.workspace }}/3rdParty
       ANDROID_NDK_VERSION: "27.3.13750724"
       ANDROID_API_LEVEL: "35"
       GRADLE_VERSION: "8.13"
@@ -56,7 +56,7 @@ jobs:
       - name: Checkout exact compiled source revision
         uses: actions/checkout@v4
         with:
-          ref: \${{ steps.source.outputs.sha }}
+          ref: ${{ steps.source.outputs.sha }}
           lfs: false
           fetch-depth: 1
 
@@ -64,8 +64,8 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: NewEngine-Android-arm64-Build
-          run-id: \${{ steps.source.outputs.run_id }}
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ steps.source.outputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: .build-artifact
 
       - name: Extract compiled engine and cooked assets
@@ -92,7 +92,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: \${{ env.GRADLE_VERSION }}
+          gradle-version: ${{ env.GRADLE_VERSION }}
 
       - name: Install host Clang
         run: |
@@ -117,12 +117,12 @@ jobs:
           yes | "$SDKMANAGER" --licenses --sdk_root="$ANDROID_HOME"
           yes | "$SDKMANAGER" --install \
             "platform-tools" \
-            "platforms;android-\${ANDROID_API_LEVEL}" \
+            "platforms;android-${ANDROID_API_LEVEL}" \
             "build-tools;35.0.0" \
-            "ndk;\${ANDROID_NDK_VERSION}" \
+            "ndk;${ANDROID_NDK_VERSION}" \
             --sdk_root="$ANDROID_HOME"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
-          echo "LY_NDK_DIR=$ANDROID_HOME/ndk/\${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "LY_NDK_DIR=$ANDROID_HOME/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
           echo "JDK_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
 
       - name: Register engine, configure Android and register project
@@ -130,8 +130,8 @@ jobs:
           scripts/o3de.sh register --this-engine
           scripts/o3de.sh register --project-path "$GITHUB_WORKSPACE/NewEngineSmokeTest"
           scripts/o3de.sh android-configure --set-value sdk.root="$ANDROID_HOME" --global
-          scripts/o3de.sh android-configure --set-value platform.sdk.api="\${ANDROID_API_LEVEL}" --global
-          scripts/o3de.sh android-configure --set-value ndk.version="\${ANDROID_NDK_VERSION}" --global
+          scripts/o3de.sh android-configure --set-value platform.sdk.api="${ANDROID_API_LEVEL}" --global
+          scripts/o3de.sh android-configure --set-value ndk.version="${ANDROID_NDK_VERSION}" --global
           scripts/o3de.sh android-configure --set-value android.gradle.plugin=8.1.0 --global
           scripts/o3de.sh android-configure --set-value asset.mode=PAK --global
           scripts/o3de.sh android-configure --set-value gradle.home="$(dirname "$(dirname "$(command -v gradle)")")" --global
@@ -140,9 +140,9 @@ jobs:
       - name: Export NewEngine smoke-test project as Android APK
         timeout-minutes: 150
         env:
-          O3DE_ENGINE_PATH: \${{ github.workspace }}
-          PROJECT_PATH: \${{ github.workspace }}/NewEngineSmokeTest
-          CMAKE_PREFIX_PATH: \${{ github.workspace }}/cmake
+          O3DE_ENGINE_PATH: ${{ github.workspace }}
+          PROJECT_PATH: ${{ github.workspace }}/NewEngineSmokeTest
+          CMAKE_PREFIX_PATH: ${{ github.workspace }}/cmake
         run: |
           scripts/o3de.sh export-project \
             -es export_source_android.py \
