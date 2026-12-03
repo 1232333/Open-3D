@@ -9,6 +9,7 @@ on:
       - "AutomatedTesting/project.json"
       - "NewEngineSmokeTest/project.json"
       - "NewEngineSmokeTest/CMakeLists.txt"
+      - "NewEngineSmokeTest/cmake/**"
       - "NewEngineSmokeTest/ShaderLib/**"
       - ".github/workflows/newengine-android-apk.yml"
 
