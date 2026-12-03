@@ -60,6 +60,12 @@ jobs:
           lfs: false
           fetch-depth: 1
 
+      - name: Restore O3DE third-party dependency cache
+        uses: actions/cache@v4
+        with:
+          path: 3rdParty
+          key: o3de-android-3rdparty-${{ runner.os }}-ndk-27.3.13750724-v1
+
       - name: Restore compiled build checkpoint
         uses: actions/download-artifact@v4
         with:
