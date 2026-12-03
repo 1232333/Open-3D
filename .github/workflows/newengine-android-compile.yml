@@ -1,0 +1,168 @@
+name: NewEngine Android ARM64 - Compile
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [NewEngine]
+    paths:
+      - "Gems/NewEngineScripting/**"
+      - "AutomatedTesting/project.json"
+      - "NewEngineSmokeTest/**"
+      - ".github/workflows/newengine-android-compile.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: newengine-android-compile-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    name: Compile engine, Gem and cook Android assets
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    env:
+      LY_PACKAGE_SERVER_URLS: "https://prod.packages.o3debinaries.org;https://dev.packages.o3debinaries.org"
+      LY_3RDPARTY_PATH: \${{ github.workspace }}/3rdParty
+      ANDROID_NDK_VERSION: "27.3.13750724"
+      ANDROID_API_LEVEL: "35"
+      GRADLE_VERSION: "8.13"
+
+    steps:
+      - name: Check available disk
+        id: disk
+        run: |
+          available=$(df "$GITHUB_WORKSPACE" --output=avail --block-size=1G | tail -1 | tr -d ' ')
+          echo "Available disk: \${available}GB"
+          if [ "$available" -lt 70 ]; then echo "resize=true" >> "$GITHUB_OUTPUT"; else echo "resize=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Expand runner disk
+        if: steps.disk.outputs.resize == 'true'
+        uses: easimon/maximize-build-space@v10
+        with:
+          root-reserve-mb: 8000
+          swap-size-mb: 200
+          remove-dotnet: true
+          remove-haskell: true
+          remove-codeql: true
+          remove-docker-images: true
+
+      - name: Checkout engine source
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+          fetch-depth: 1
+
+      - name: Fetch available LFS assets
+        shell: bash
+        run: |
+          set +e
+          git lfs install --local
+          git lfs fetch origin "$GITHUB_REF_NAME"
+          git lfs checkout
+          echo "LFS checkout completed."
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up CMake and Ninja
+        uses: lukka/get-cmake@f176ccd3f28bda569c43aae4894f06b2435a3375
+        with:
+          cmakeVersion: "4.2.3"
+          ninjaVersion: "1.13.2"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: \${{ env.GRADLE_VERSION }}
+
+      - name: Install host Clang
+        run: |
+          wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh
+          chmod +x /tmp/llvm.sh
+          sudo /tmp/llvm.sh 18
+          sudo apt-get install -y lld-18
+          echo "CC=$(which clang-18)" >> "$GITHUB_ENV"
+          echo "CXX=$(which clang++-18)" >> "$GITHUB_ENV"
+
+      - name: Prepare O3DE dependencies and Python
+        run: |
+          mkdir -p .o3de build 3rdParty
+          ln -sfn "$GITHUB_WORKSPACE/.o3de" "$HOME/.o3de"
+          (cd scripts/build/build_node/Platform/Linux && sudo ./install-ubuntu.sh)
+          ./python/get_python.sh
+          ./python/pip.sh install tempfile2 PyGithub
+
+      - name: Install Android SDK and NDK
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses --sdk_root="$ANDROID_HOME"
+          yes | "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-\${ANDROID_API_LEVEL}" \
+            "build-tools;35.0.0" \
+            "ndk;\${ANDROID_NDK_VERSION}" \
+            --sdk_root="$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "LY_NDK_DIR=$ANDROID_HOME/ndk/\${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "JDK_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      - name: Register engine and configure Android
+        run: |
+          scripts/o3de.sh register --this-engine
+          scripts/o3de.sh android-configure --set-value sdk.root="$ANDROID_HOME" --global
+          scripts/o3de.sh android-configure --set-value platform.sdk.api="\${ANDROID_API_LEVEL}" --global
+          scripts/o3de.sh android-configure --set-value ndk.version="\${ANDROID_NDK_VERSION}" --global
+          scripts/o3de.sh android-configure --set-value android.gradle.plugin=8.1.0 --global
+          scripts/o3de.sh android-configure --set-value asset.mode=PAK --global
+          scripts/o3de.sh android-configure --set-value gradle.home="$(dirname "$(dirname "$(command -v gradle)")")" --global
+          scripts/o3de.sh android-configure --validate --global
+
+      - name: Register smoke-test project
+        run: |
+          mkdir -p NewEngineSmokeTest/Assets NewEngineSmokeTest/Config NewEngineSmokeTest/Registry
+          scripts/o3de.sh register --project-path "$GITHUB_WORKSPACE/NewEngineSmokeTest"
+
+      - name: Compile Android ARM64 engine and NewEngineScripting
+        timeout-minutes: 300
+        env:
+          CMAKE_LY_PROJECTS: NewEngineSmokeTest
+        run: |
+          python/python.sh -u scripts/build/ci_build.py --platform Android --type profile
+
+      - name: Build Asset Processor and cook Android assets
+        timeout-minutes: 240
+        env:
+          CMAKE_LY_PROJECTS: NewEngineSmokeTest
+        run: |
+          python/python.sh -u scripts/build/ci_build.py --platform Android --type asset_profile
+
+      - name: Create reusable build checkpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p NewEngineSmokeTest/Cache NewEngineSmokeTest/build
+          echo "Commit: $GITHUB_SHA" > NEWENGINE_BUILD_INFO.txt
+          echo "Platform: Android ARM64" >> NEWENGINE_BUILD_INFO.txt
+          echo "Configuration: profile + asset_profile" >> NEWENGINE_BUILD_INFO.txt
+          du -sh build NewEngineSmokeTest/Cache NewEngineSmokeTest/build || true
+          tar --zstd -cf newengine-android-build.tar.zst \
+            build \
+            NewEngineSmokeTest/Cache \
+            NewEngineSmokeTest/build \
+            NEWENGINE_BUILD_INFO.txt
+          ls -lh newengine-android-build.tar.zst
+
+      - name: Save compiled build checkpoint
+        uses: actions/upload-artifact@v4
+        with:
+          name: NewEngine-Android-arm64-Build
+          path: newengine-android-build.tar.zst
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
