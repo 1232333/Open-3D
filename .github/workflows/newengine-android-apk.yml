@@ -163,8 +163,7 @@ jobs:
             -pp NewEngineSmokeTest \
             -abp build/newengine-android \
             -ll INFO \
-            -- \
-            --config profile \
+            -cfg profile \
             --asset-mode PAK
 
       - name: Sign and verify APK
