@@ -1,0 +1,185 @@
+name: NewEngine Android ARM64 - Package APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      compile_run_id:
+        description: "Successful Compile workflow run ID"
+        required: true
+        type: string
+  workflow_run:
+    workflows: ["NewEngine Android ARM64 - Compile"]
+    types: [completed]
+    branches: [NewEngine]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: newengine-android-package
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    name: Restore checkpoint and package APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    env:
+      LY_PACKAGE_SERVER_URLS: "https://prod.packages.o3debinaries.org;https://dev.packages.o3debinaries.org"
+      LY_3RDPARTY_PATH: \${{ github.workspace }}/3rdParty
+      ANDROID_NDK_VERSION: "27.3.13750724"
+      ANDROID_API_LEVEL: "35"
+      GRADLE_VERSION: "8.13"
+
+    steps:
+      - name: Resolve source commit from Compile run
+        id: source
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runId = context.eventName === 'workflow_run'
+              ? context.payload.workflow_run.id
+              : Number(context.payload.inputs.compile_run_id);
+            const { data: run } = await github.rest.actions.getWorkflowRun({
+              owner: context.repo.owner, repo: context.repo.repo, run_id: runId
+            });
+            if (run.conclusion !== 'success') {
+              core.setFailed('The selected Compile run did not succeed.');
+              return;
+            }
+            core.setOutput('run_id', String(run.id));
+            core.setOutput('sha', run.head_sha);
+            core.info('Using compiled source commit ' + run.head_sha);
+
+      - name: Checkout exact compiled source revision
+        uses: actions/checkout@v4
+        with:
+          ref: \${{ steps.source.outputs.sha }}
+          lfs: false
+          fetch-depth: 1
+
+      - name: Restore compiled build checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: NewEngine-Android-arm64-Build
+          run-id: \${{ steps.source.outputs.run_id }}
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          path: .build-artifact
+
+      - name: Extract compiled engine and cooked assets
+        run: |
+          set -euo pipefail
+          test -s .build-artifact/newengine-android-build.tar.zst
+          tar --zstd -xf .build-artifact/newengine-android-build.tar.zst -C "$GITHUB_WORKSPACE"
+          test -d build
+          echo "Restored checkpoint:"
+          du -sh build NewEngineSmokeTest/Cache NewEngineSmokeTest/build || true
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up CMake and Ninja
+        uses: lukka/get-cmake@f176ccd3f28bda569c43aae4894f06b2435a3375
+        with:
+          cmakeVersion: "4.2.3"
+          ninjaVersion: "1.13.2"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: \${{ env.GRADLE_VERSION }}
+
+      - name: Install host Clang
+        run: |
+          wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh
+          chmod +x /tmp/llvm.sh
+          sudo /tmp/llvm.sh 18
+          sudo apt-get install -y lld-18
+          echo "CC=$(which clang-18)" >> "$GITHUB_ENV"
+          echo "CXX=$(which clang++-18)" >> "$GITHUB_ENV"
+
+      - name: Prepare O3DE export dependencies and Python
+        run: |
+          mkdir -p .o3de 3rdParty
+          ln -sfn "$GITHUB_WORKSPACE/.o3de" "$HOME/.o3de"
+          (cd scripts/build/build_node/Platform/Linux && sudo ./install-ubuntu.sh)
+          ./python/get_python.sh
+          ./python/pip.sh install tempfile2 PyGithub
+
+      - name: Install Android SDK and NDK
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses --sdk_root="$ANDROID_HOME"
+          yes | "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-\${ANDROID_API_LEVEL}" \
+            "build-tools;35.0.0" \
+            "ndk;\${ANDROID_NDK_VERSION}" \
+            --sdk_root="$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "LY_NDK_DIR=$ANDROID_HOME/ndk/\${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "JDK_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+
+      - name: Register engine, configure Android and register project
+        run: |
+          scripts/o3de.sh register --this-engine
+          scripts/o3de.sh register --project-path "$GITHUB_WORKSPACE/NewEngineSmokeTest"
+          scripts/o3de.sh android-configure --set-value sdk.root="$ANDROID_HOME" --global
+          scripts/o3de.sh android-configure --set-value platform.sdk.api="\${ANDROID_API_LEVEL}" --global
+          scripts/o3de.sh android-configure --set-value ndk.version="\${ANDROID_NDK_VERSION}" --global
+          scripts/o3de.sh android-configure --set-value android.gradle.plugin=8.1.0 --global
+          scripts/o3de.sh android-configure --set-value asset.mode=PAK --global
+          scripts/o3de.sh android-configure --set-value gradle.home="$(dirname "$(dirname "$(command -v gradle)")")" --global
+          scripts/o3de.sh android-configure --validate --global
+
+      - name: Export NewEngine smoke-test project as Android APK
+        timeout-minutes: 150
+        env:
+          O3DE_ENGINE_PATH: \${{ github.workspace }}
+          PROJECT_PATH: \${{ github.workspace }}/NewEngineSmokeTest
+          CMAKE_PREFIX_PATH: \${{ github.workspace }}/cmake
+        run: |
+          scripts/o3de.sh export-project \
+            -es export_source_android.py \
+            -pp NewEngineSmokeTest \
+            -abp build/newengine-android \
+            -ll INFO \
+            -cfg profile \
+            --asset-mode PAK
+
+      - name: Sign and verify APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk="$(find build/newengine-android -type f -name '*.apk' | head -n 1)"
+          if [[ -z "$apk" ]]; then
+            echo "No APK was generated under build/newengine-android"
+            find build/newengine-android -maxdepth 5 -type f | head -200
+            exit 1
+          fi
+          build_tools="$ANDROID_HOME/build-tools/35.0.0"
+          key="$RUNNER_TEMP/newengine-debug.keystore"
+          "$JAVA_HOME/bin/keytool" -genkeypair -noprompt \
+            -keystore "$key" -storepass android \
+            -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          "$build_tools/zipalign" -f -p 4 "$apk" "$RUNNER_TEMP/NewEngine-aligned.apk"
+          "$build_tools/apksigner" sign --ks "$key" --ks-pass pass:android \
+            --key-pass pass:android --out "$GITHUB_WORKSPACE/NewEngine-Android-arm64.apk" \
+            "$RUNNER_TEMP/NewEngine-aligned.apk"
+          "$build_tools/apksigner" verify --verbose "$GITHUB_WORKSPACE/NewEngine-Android-arm64.apk"
+          ls -lh "$GITHUB_WORKSPACE/NewEngine-Android-arm64.apk"
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NewEngine-Android-arm64-APK
+          path: NewEngine-Android-arm64.apk
+          if-no-files-found: error
+          retention-days: 14
