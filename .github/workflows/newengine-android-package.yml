@@ -143,6 +143,16 @@ jobs:
           scripts/o3de.sh android-configure --set-value gradle.home="$(dirname "$(dirname "$(command -v gradle)")")" --global
           scripts/o3de.sh android-configure --validate --global
 
+      - name: Verify restored host tools and cooked Android assets
+        run: |
+          set -euo pipefail
+          tools_build="$GITHUB_WORKSPACE/NewEngineSmokeTest/build/tools"
+          test -x "$tools_build/bin/profile/AssetProcessorBatch"
+          test -x "$tools_build/bin/profile/AssetBundlerBatch"
+          test -d NewEngineSmokeTest/Cache/android
+          echo "Restored AssetProcessorBatch and AssetBundlerBatch."
+          echo "Cooked Android asset count: $(find NewEngineSmokeTest/Cache/android -type f | wc -l)"
+
       - name: Export NewEngine smoke-test project as Android APK
         timeout-minutes: 150
         env:
@@ -154,6 +164,10 @@ jobs:
             -es export_source_android.py \
             -pp NewEngineSmokeTest \
             -abp build/newengine-android \
+            -tbp "$GITHUB_WORKSPACE/NewEngineSmokeTest/build/tools" \
+            -sbt \
+            -noassets \
+            --seedlist "$GITHUB_WORKSPACE/Gems/Atom/Feature/Common/Assets/seedList.seed" \
             -ll INFO \
             -cfg profile \
             --asset-mode PAK
