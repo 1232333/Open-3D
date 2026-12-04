@@ -143,30 +143,31 @@ jobs:
           scripts/o3de.sh android-configure --set-value gradle.home="$(dirname "$(dirname "$(command -v gradle)")")" --global
           scripts/o3de.sh android-configure --validate --global
 
-      - name: Prepare export tools and cook Android assets if checkpoint lacks them
-        timeout-minutes: 240
-        env:
-          CMAKE_PREFIX_PATH: ${{ github.workspace }}/cmake
+      - name: Verify prebuilt export tools and cooked Android assets (no compilation)
+        shell: bash
         run: |
           set -euo pipefail
           tools_build="$GITHUB_WORKSPACE/NewEngineSmokeTest/build/tools"
-          if [[ ! -x "$tools_build/bin/profile/AssetProcessorBatch" || ! -x "$tools_build/bin/profile/AssetBundlerBatch" ]]; then
-            echo "Host export tools are absent from this checkpoint; building them once now."
-            cmake -S NewEngineSmokeTest -B "$tools_build" \
-              -DCMAKE_BUILD_TYPE=profile \
-              -DCMAKE_PREFIX_PATH="$CMAKE_PREFIX_PATH"
-            cmake --build "$tools_build" --target AssetProcessorBatch AssetBundlerBatch --parallel 2
-          else
-            echo "Reusing host export tools from the Compile checkpoint."
-          fi
-          test -x "$tools_build/bin/profile/AssetProcessorBatch"
-          test -x "$tools_build/bin/profile/AssetBundlerBatch"
-          "$tools_build/bin/profile/AssetProcessorBatch" \
-            --project-path "$GITHUB_WORKSPACE/NewEngineSmokeTest" \
-            --platforms=android
-          test -d NewEngineSmokeTest/Cache/android
-          echo "Cooked Android asset count: $(find NewEngineSmokeTest/Cache/android -type f | wc -l)"
+          processor="$tools_build/bin/profile/AssetProcessorBatch"
+          bundler="$tools_build/bin/profile/AssetBundlerBatch"
 
+          # Package must consume the Compile artifact only. Never compile tools here.
+          if [[ ! -x "$processor" || ! -x "$bundler" ]]; then
+            echo "::error::Compile artifact is missing prebuilt Linux AssetProcessorBatch/AssetBundlerBatch. Run the Compile workflow; Package will not compile them."
+            exit 1
+          fi
+
+          if [[ ! -d NewEngineSmokeTest/Cache/android ]]; then
+            echo "::error::Compile artifact is missing cooked Android asset cache. Run the Compile workflow again."
+            exit 1
+          fi
+
+          asset_count=$(find NewEngineSmokeTest/Cache/android -type f | wc -l)
+          echo "Reusing prebuilt host tools; Android cache files: $asset_count"
+          if [[ "$asset_count" -eq 0 ]]; then
+            echo "::error::Android asset cache is empty; refusing to run AssetBundler on an empty cache."
+            exit 1
+          fi
       - name: Verify restored host tools and cooked Android assets
         run: |
           set -euo pipefail
