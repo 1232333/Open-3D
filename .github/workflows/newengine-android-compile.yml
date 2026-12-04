@@ -148,6 +148,31 @@ jobs:
         run: |
           python/python.sh -u scripts/build/ci_build.py --platform Android --type asset_profile
 
+      - name: Build reusable Linux Asset Processor and Asset Bundler tools
+        timeout-minutes: 240
+        env:
+          CMAKE_PREFIX_PATH: ${{ github.workspace }}/cmake
+        run: |
+          set -euo pipefail
+          tools_build="$GITHUB_WORKSPACE/NewEngineSmokeTest/build/tools"
+          cmake -S NewEngineSmokeTest -B "$tools_build" \
+            -DCMAKE_BUILD_TYPE=profile \
+            -DCMAKE_PREFIX_PATH="$CMAKE_PREFIX_PATH"
+          cmake --build "$tools_build" --target AssetProcessorBatch AssetBundlerBatch --parallel 2
+          test -x "$tools_build/bin/profile/AssetProcessorBatch"
+          test -x "$tools_build/bin/profile/AssetBundlerBatch"
+
+      - name: Cook project assets for Android
+        timeout-minutes: 180
+        run: |
+          set -euo pipefail
+          NewEngineSmokeTest/build/tools/bin/profile/AssetProcessorBatch \
+            --project-path "$GITHUB_WORKSPACE/NewEngineSmokeTest" \
+            --platforms=android
+          test -d NewEngineSmokeTest/Cache/android
+          echo "Android cooked asset files:"
+          find NewEngineSmokeTest/Cache/android -type f | wc -l
+
       - name: Create reusable build checkpoint
         shell: bash
         run: |
