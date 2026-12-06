@@ -16,6 +16,7 @@ on:
     branches: [NewEngine]
     paths:
       - .github/workflows/newengine-android-package.yml
+      - NewEngineSmokeTest/Platform/Android/android_project.json
 
 permissions:
   contents: read
@@ -70,6 +71,21 @@ jobs:
         with:
           path: 3rdParty
           key: o3de-android-3rdparty-${{ runner.os }}-ndk-27.3.13750724-v1
+
+      - name: Ensure Android project configuration exists in compiled checkout
+        run: |
+          mkdir -p NewEngineSmokeTest/Platform/Android
+          cat > NewEngineSmokeTest/Platform/Android/android_project.json <<'JSON'
+          {
+            "Tags": ["Android"],
+            "android_settings": {
+              "package_name": "org.o3de.newenginesmoketest",
+              "version_number": 1,
+              "version_name": "1.0.0.0",
+              "orientation": "landscape"
+            }
+          }
+          JSON
 
       - name: Restore compiled build checkpoint
         uses: actions/download-artifact@v4
