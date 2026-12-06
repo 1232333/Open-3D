@@ -196,10 +196,10 @@ jobs:
             -abp build/newengine-android \
             -tbp "$GITHUB_WORKSPACE/NewEngineSmokeTest/build/tools" \
             -sbt \
-            -noassets \
             --seedlist "$GITHUB_WORKSPACE/Gems/Atom/Feature/Common/Assets/seedList.seed" \
             -ll INFO \
             -cfg profile \
+            -tcfg profile \
             --asset-mode PAK
 
       - name: Sign and verify APK
