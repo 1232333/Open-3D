@@ -66,6 +66,12 @@ jobs:
           lfs: false
           fetch-depth: 1
 
+      - name: Restore Android template images from Git LFS
+        run: |
+          git lfs pull --include="Code/Tools/Android/ProjectBuilder/app_icon-*.png,Code/Tools/Android/ProjectBuilder/app_splash-*.png"
+          file Code/Tools/Android/ProjectBuilder/app_icon-mdpi.png
+          test "$(file -b Code/Tools/Android/ProjectBuilder/app_icon-mdpi.png | cut -d' ' -f1)" = "PNG"
+
       - name: Restore O3DE third-party dependency cache
         uses: actions/cache@v4
         with:
