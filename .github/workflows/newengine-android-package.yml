@@ -11,12 +11,6 @@ on:
     workflows: ["NewEngine Android ARM64 - Compile"]
     types: [completed]
     branches: [NewEngine]
-  # Trigger this packaging-only workflow when its definition is updated.
-  push:
-    branches: [NewEngine]
-    paths:
-      - .github/workflows/newengine-android-package.yml
-      - NewEngineSmokeTest/Platform/Android/android_project.json
 
 permissions:
   contents: read
@@ -205,6 +199,20 @@ jobs:
           echo "Restored AssetProcessorBatch and AssetBundlerBatch."
           echo "Cooked Android asset count: $(find NewEngineSmokeTest/Cache/android -type f | wc -l)"
 
+      - name: Verify prebuilt Gradle native target (no C++ compilation in Package)
+        shell: bash
+        run: |
+          set -euo pipefail
+          android_build="$GITHUB_WORKSPACE/NewEngineSmokeTest/build/newengine-android"
+          cache_file=$(find "$android_build/app/o3de/profile" -path '*/arm64-v8a/CMakeCache.txt' -type f -print -quit)
+          native_lib=$(find "$android_build/app/build/intermediates/cxx/profile" -path '*/obj/arm64-v8a/libNewEngineSmokeTest.GameLauncher.so' -type f -print -quit)
+          if [[ -z "$cache_file" || ! -s "$cache_file" || -z "$native_lib" || ! -s "$native_lib" ]]; then
+            echo "::error::Checkpoint lacks the prebuilt Gradle ARM64 native target. Refusing to let Package compile C++."
+            exit 1
+          fi
+          echo "Reusing prebuilt CMake cache: $cache_file"
+          echo "Reusing prebuilt launcher: $native_lib"
+
       - name: Export NewEngine smoke-test project as Android APK
         timeout-minutes: 150
         env:
@@ -228,10 +236,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk="$(find build/newengine-android -type f -name '*.apk' | head -n 1)"
+          android_build="$GITHUB_WORKSPACE/NewEngineSmokeTest/build/newengine-android"
+          apk="$(find "$android_build" -type f -name '*.apk' | head -n 1)"
           if [[ -z "$apk" ]]; then
-            echo "No APK was generated under build/newengine-android"
-            find build/newengine-android -maxdepth 5 -type f | head -200
+            echo "No APK was generated under $android_build"
+            find "$android_build" -maxdepth 6 -type f | head -200
             exit 1
           fi
           build_tools="$ANDROID_HOME/build-tools/35.0.0"
