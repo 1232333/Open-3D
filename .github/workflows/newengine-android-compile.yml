@@ -173,6 +173,32 @@ jobs:
           echo "Android cooked asset files:"
           find NewEngineSmokeTest/Cache/android -type f | wc -l
 
+      - name: Prebuild Gradle Android ARM64 native target for APK packaging
+        timeout-minutes: 180
+        env:
+          CMAKE_PREFIX_PATH: ${{ github.workspace }}/cmake
+          CMAKE_LY_PROJECTS: NewEngineSmokeTest
+        run: |
+          set -euo pipefail
+          android_build="$GITHUB_WORKSPACE/NewEngineSmokeTest/build/newengine-android"
+          scripts/o3de.sh android-generate \\
+            -p NewEngineSmokeTest \\
+            -B "$android_build" \\
+            --asset-mode PAK
+
+          # This is the exact monolithic target Gradle requests during assembleProfile.
+          # Build it here, once, and carry the CMake/Ninja staging directory into the checkpoint.
+          (cd "$android_build" && ./gradlew \\
+            ':app:buildCMakeProfile[arm64-v8a][NewEngineSmokeTest.GameLauncher]' \\
+            --no-daemon --max-workers=2)
+
+          cache_file=$(find "$android_build/app/o3de/profile" -path '*/arm64-v8a/CMakeCache.txt' -type f -print -quit)
+          native_lib=$(find "$android_build/app/build/intermediates/cxx/profile" -path '*/obj/arm64-v8a/libNewEngineSmokeTest.GameLauncher.so' -type f -print -quit)
+          test -n "$cache_file" && test -s "$cache_file"
+          test -n "$native_lib" && test -s "$native_lib"
+          echo "Prebuilt Gradle CMake cache: $cache_file"
+          echo "Prebuilt ARM64 launcher: $native_lib"
+
       - name: Create reusable build checkpoint
         shell: bash
         run: |
